@@ -6,6 +6,7 @@ the whole chain is rate-limited, PROVIDER_GUARD stops every further model
 call of the process and the dataset runner stops the run.
 """
 
+import logging
 import os
 from collections import Counter
 from typing import Any
@@ -15,7 +16,12 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.rate_limiters import InMemoryRateLimiter
 from langchain_litellm import ChatLiteLLM
 
+from src.core.settings import setting
+from src.observability.timing import LLM, OpenSpan
+
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 
 def message_text(message: Any) -> str | None:
@@ -82,6 +88,7 @@ def _usage() -> dict[str, int]:
         "output_tokens": 0,
         "reasoning_tokens": 0,
         "calls_without_usage": 0,
+        "truncated_calls": 0,   # cut at max_output_tokens
     }
 
 
@@ -102,6 +109,7 @@ class ProviderGuard(BaseCallbackHandler):
 
     def __init__(self) -> None:
         self.stopped: str | None = None
+        self._spans: dict[Any, OpenSpan] = {}   # model calls in flight (timing)
         self._clear()
 
     def _clear(self) -> None:
@@ -114,29 +122,51 @@ class ProviderGuard(BaseCallbackHandler):
     ) -> None:
         if self.stopped is not None:
             raise ModelProviderStopped(self.stopped)
-        self._callers[run_id] = caller_of(tags, metadata)
+        caller = caller_of(tags, metadata)
+        self._callers[run_id] = caller
+        # Runs inline, so the span nests under the agent/node making the call.
+        self._spans[run_id] = OpenSpan(LLM, caller)
 
     def on_llm_end(self, response, *, run_id=None, **kwargs: Any) -> None:
-        usage = self.usage.setdefault(self._callers.pop(run_id, "other"), _usage())
+        usage = self.usage.setdefault(self._callers.get(run_id, "other"), _usage())
+        call: dict[str, Any] = {"input_tokens": 0, "output_tokens": 0, "reasoning_tokens": 0,
+                                "served": None}
         for generations in response.generations:
             for generation in generations:
                 message = getattr(generation, "message", None)
                 metadata = getattr(message, "response_metadata", None) or {}
                 self.served[metadata.get("served_by") or "unknown"] += 1
+                call["served"] = metadata.get("served_by")
+                finish = ((getattr(generation, "generation_info", None) or {}).get("finish_reason")
+                          or metadata.get("finish_reason"))
+                if finish == "length":
+                    # Cut by max_output_tokens: the answer may be incomplete.
+                    call["truncated"] = True
+                    usage["truncated_calls"] += 1
+                    logger.warning("Model call of %s cut at the output token limit",
+                                   self._callers.get(run_id, "other"))
                 tokens = getattr(message, "usage_metadata", None)
                 usage["calls"] += 1
                 if not tokens:
                     usage["calls_without_usage"] += 1
                     continue
-                usage["input_tokens"] += tokens.get("input_tokens", 0)
-                usage["output_tokens"] += tokens.get("output_tokens", 0)
-                # Part of output_tokens (billed) when the provider reports it.
-                usage["reasoning_tokens"] += (tokens.get("output_token_details") or {}).get(
-                    "reasoning"
-                ) or 0
+                reasoning = (tokens.get("output_token_details") or {}).get("reasoning") or 0
+                for key, value in (("input_tokens", tokens.get("input_tokens", 0)),
+                                   ("output_tokens", tokens.get("output_tokens", 0)),
+                                   # Part of output_tokens (billed) when reported.
+                                   ("reasoning_tokens", reasoning)):
+                    usage[key] += value
+                    call[key] += value
+        self._callers.pop(run_id, None)
+        open_span = self._spans.pop(run_id, None)
+        if open_span is not None:
+            open_span.end(**call)
 
     def on_llm_error(self, error: BaseException, *, run_id=None, **kwargs: Any) -> None:
         self.usage.setdefault(self._callers.pop(run_id, "other"), _usage())["failed_calls"] += 1
+        open_span = self._spans.pop(run_id, None)
+        if open_span is not None:
+            open_span.end(error=type(error).__name__)
         if self.stopped is None and is_rate_limit(error):
             self.stopped = f"{type(error).__name__}: {str(error)[:300]}"
 
@@ -180,13 +210,16 @@ def create_llm() -> ChatLiteLLM:
     spaced by the shared LLM_REQUESTS_PER_MINUTE limiter.
     """
 
-    model_name = os.environ["MODEL_NAME"]
+    # A run's settings choose the model and temperature (scripts/run_experiment.py).
+    model_name = setting("model", None) or os.environ["MODEL_NAME"]
 
     return _GatewayChatModel(
         model=f"litellm_proxy/{model_name}",
         api_base=os.environ["LITELLM_API_BASE"],
         api_key=os.environ["LITELLM_API_KEY"],
-        temperature=0,
+        temperature=setting("temperature", 0),
+        max_tokens=setting("max_output_tokens",
+                           int(_env_float("LLM_MAX_OUTPUT_TOKENS", 8192))),
         max_retries=max(1, int(_env_float("LLM_MAX_RETRIES", 1))),
         rate_limiter=_rate_limiter(),
         callbacks=[PROVIDER_GUARD],

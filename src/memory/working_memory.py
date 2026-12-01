@@ -9,8 +9,11 @@ Keys are named after network entities (base station = cell, slice):
   wm:slice:{cell}:{slice}:records     LIST  recent records of this slice (KPI trend)
   wm:slice:{cell}:{slice}:actions     LIST  recent tool calls on this slice
   wm:slice:{cell}:{slice}:persistence HASH  consecutive violated records per SLA KPI
-  wm:slice:{cell}:{slice}:controls    HASH  PRB controls in force, as the RAN applied
-                                            them: prb_percentage, policy_min, policy_max
+  wm:slice:{cell}:{slice}:controls    HASH  controls in force on the slice, as the RAN
+                                            applied them: prb_percentage, policy_min,
+                                            policy_max, priority_level, mcs_offset,
+                                            target_bler, and the cell-wide scheduler,
+                                            power_offset_db, handover_margin_db
   wm:slice:{cell}:{slice}:pending     LIST  executed actions awaiting verification
   wm:slice:{cell}:{slice}:outcomes    LIST  verified outcomes of those actions
   wm:cells                            SET   every cell seen (for reset)
@@ -81,11 +84,34 @@ def _shares(split: dict[str, Any]) -> dict[str, dict[str, float]]:
     )
 
 
-def _controls_of(event: ActionEvent) -> dict[str, dict[str, float]]:
-    """The PRB controls an executed tool call put in force, per slice, as the
-    RAN applied them: a PRB request is snapped to a recorded split, and both a
-    PRB change and a policy can move the other slices' shares too. Without a
-    RAN report, the requested values are used."""
+# Controls of one slice (tool -> the fields it sets) and of the whole cell,
+# which then apply to every slice of the cell.
+SLICE_CONTROLS = {
+    "adjust_qos_parameters": ("priority_level",),
+    "adjust_link_adaptation": ("mcs_offset", "target_bler"),
+}
+CELL_CONTROLS = {
+    "optimize_scheduler": ("scheduler",),
+    "adjust_power_control": ("power_offset_db",),
+    "optimize_handover": ("handover_margin_db",),
+}
+
+
+def _fields(current: Any, params: dict[str, Any], names: tuple[str, ...]) -> dict[str, Any]:
+    """The applied value of each field (the RAN's `current`), else the request."""
+    if len(names) == 1 and current is not None and not isinstance(current, dict):
+        return {names[0]: current}             # the scheduler is reported bare
+    current = current if isinstance(current, dict) else {}
+    return {n: current.get(n, params.get(n)) for n in names
+            if current.get(n, params.get(n)) is not None}
+
+
+def _controls_of(event: ActionEvent) -> dict[str, dict[str, Any]]:
+    """The controls an executed tool call put in force, per slice, as the RAN
+    applied them: a PRB request is snapped to a recorded split, and both a
+    PRB change and a policy can move the other slices' shares too; a cell-wide
+    control (scheduler, power, handover) applies to every slice. Without a RAN
+    report, the requested values are used."""
     if not event.executed:
         return {}
     applied = event.applied or {}
@@ -103,7 +129,20 @@ def _controls_of(event: ActionEvent) -> dict[str, dict[str, float]]:
             policy_min=policy["min_prb_ratio_pct"], policy_max=policy["max_prb_ratio_pct"]
         )
         return controls
+    if event.tool in SLICE_CONTROLS:
+        values = _fields(applied.get("current"), event.params, SLICE_CONTROLS[event.tool])
+        return {event.slice: values} if values else {}
+    if event.tool in CELL_CONTROLS:
+        values = _fields(applied.get("current"), event.params, CELL_CONTROLS[event.tool])
+        return {s: dict(values) for s in SLICES} if values else {}
     return {}
+
+
+def _value(raw: str) -> float | str:
+    try:
+        return float(raw)
+    except ValueError:
+        return raw                              # the scheduler name
 
 
 class RedisWorkingMemory:
@@ -211,12 +250,12 @@ class RedisWorkingMemory:
                 self._expire(pipe, key)
         await pipe.execute()
 
-    async def controls(self, cell: str, slice_id: str) -> dict[str, float]:
-        """PRB controls in force on this slice (last applied values). A
-        hash, not the action lists: those are capped and would lose an old
-        policy that still applies."""
+    async def controls(self, cell: str, slice_id: str) -> dict[str, float | str]:
+        """Controls in force on this slice (last applied values), cell-wide
+        ones included. A hash, not the action lists: those are capped and
+        would lose an old policy that still applies."""
         stored = await self.redis.hgetall(slice_key(cell, slice_id, "controls"))
-        return {name: float(value) for name, value in stored.items()}
+        return {name: _value(value) for name, value in stored.items()}
 
     # ------------------------------------------------------------------
     # Action verification (closed loop)

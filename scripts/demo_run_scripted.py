@@ -40,6 +40,7 @@ from ran_emulator.scenarios import load_scenario
 from ran_emulator.traces import TraceBank
 from ric_tools.server import build_server
 from src.memory.working_memory import RedisWorkingMemory
+from src.observability.logging import configure_logging
 
 steps = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 scenario = sys.argv[2] if len(sys.argv) > 2 else "embb_prb_starvation"
@@ -62,6 +63,7 @@ mrepo.MongoRepository.__init__ = cap
 
 
 async def main() -> None:
+    configure_logging("demo", "INFO")
     app = create_app(TraceBank.load(), load_scenario(scenario))
     emulator = EmulatorClient(base_url="http://emu", transport=httpx.ASGITransport(app=app))
     async with (

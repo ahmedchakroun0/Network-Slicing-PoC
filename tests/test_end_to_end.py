@@ -42,6 +42,7 @@ from ran_emulator.api import create_app
 from ran_emulator.client import EmulatorClient
 from ran_emulator.traces import TraceBank
 from ric_tools.server import build_server
+from src.core.settings import RunSettings
 from src.memory.working_memory import RedisWorkingMemory, slice_key
 from src.schema.monitoring import AgentInvocation, MonitoringDecision
 
@@ -247,7 +248,8 @@ async def test_action_fixes_the_violation_and_is_verified_resolved(frame, servic
     assert view["slice_actions"][0]["applied"]["applied_pct"] == 72.0
     assert view["slice_outcomes"][0]["outcome"] == "resolved"
     assert await memory.controls("bs2", "eMBB") == {"prb_percentage": 72.0}
-    assert await memory.controls("bs2", "MTC") == {"prb_percentage": 6.0}
+    # The guaranteed minimum (5 PRBs) keeps MTC at 9 PRBs, not 3: URLLC gives 6.
+    assert await memory.controls("bs2", "MTC") == {"prb_percentage": 18.0}
 
     metrics = json.loads((tmp_path / "results" / "loop" / "metrics.json").read_text())
     assert metrics["closed_loop"]["outcomes"] == {"resolved": 1}
@@ -259,7 +261,10 @@ async def test_unfixable_violation_escalates_to_the_non_rt_policy(bank, services
     violated record the Non-RT RIC's policy is approved."""
     async with closed_loop(bank) as (emulator, mcp_clients):
         await run_loop.run_loop(
-            run_loop.RunConfig(run_id="esc", scenario=str(tmp_path / "e2e.json"), steps=3),
+            # Both agents act on the 3rd record (the escalation does not replace
+            # the Near-RT RIC), as the scripted model expects.
+            run_loop.RunConfig(run_id="esc", scenario=str(tmp_path / "e2e.json"), steps=3,
+                               settings=RunSettings(one_agent_per_record=False)),
             emulator=emulator,
             mcp_clients=mcp_clients,
         )
@@ -344,3 +349,42 @@ async def test_run_stops_when_every_model_is_rate_limited(bank, services, tmp_pa
     assert failed["status"] == "failed" and failed["error"]["type"] == "ModelProviderStopped"
     metrics = json.loads((tmp_path / "results" / "stop" / "metrics.json").read_text())
     assert metrics["stopped"] == {"stop": run["stop_reason"]}
+
+
+async def test_warmup_steps_are_not_shown_to_the_agents(frame, services, tmp_path):
+    """The first window of a trace is a start-up transient: it advances the
+    emulator but is neither processed nor stored; step numbers are kept."""
+    (tmp_path / "warm.json").write_text(json.dumps({**SCENARIO, "warmup_steps": 1}))
+    async with closed_loop(TraceBank.from_frame(frame)) as (emulator, mcp_clients):
+        await run_loop.run_loop(
+            run_loop.RunConfig(run_id="warm", scenario=str(tmp_path / "warm.json"), steps=3),
+            emulator=emulator, mcp_clients=mcp_clients)
+    repo = services["repo"]
+    run = repo.runs.find_one({"_id": "warm"})
+    assert run["status"] == "finished"
+    assert run["summary"]["steps"] == 3 and run["summary"]["warmup_steps"] == 1
+    assert run["summary"]["rows_selected"] == 6               # steps 1 and 2, 3 slices each
+    assert sorted({s["seq"] for s in repo.steps.find({"run_id": "warm"})}) == [1, 2]
+    assert all(d["seq"] >= 1 for d in repo.records.find({"run_id": "warm"}))
+
+
+async def test_a_run_that_does_not_reach_its_last_step_is_interrupted(
+        frame, services, tmp_path):
+    async with closed_loop(TraceBank.from_frame(frame)) as (emulator, mcp_clients):
+        calls = {"n": 0}
+        original = emulator.step_records
+
+        async def failing_step():
+            calls["n"] += 1
+            if calls["n"] == 2:
+                raise RuntimeError("emulator went away")
+            return await original()
+
+        emulator.step_records = failing_step
+        with pytest.raises(RuntimeError):
+            await run_loop.run_loop(
+                run_loop.RunConfig(run_id="cut", scenario=str(tmp_path / "e2e.json"), steps=3),
+                emulator=emulator, mcp_clients=mcp_clients)
+    run = services["repo"].runs.find_one({"_id": "cut"})
+    assert run["status"] == "interrupted"                      # never "finished"
+    assert "RuntimeError at step 1" in run["stop_reason"]

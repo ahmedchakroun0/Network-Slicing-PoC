@@ -7,6 +7,7 @@ from typing import Any
 from langchain_core.prompts import ChatPromptTemplate
 
 from agents.ran_trust_governance import NON_RT_MIN_PERSISTENCE
+from src.core.settings import setting
 from src.memory.working_memory import RedisWorkingMemory
 from src.repositories.mongo_repository import MongoRepository
 from src.schema.monitoring import (
@@ -161,14 +162,15 @@ Return a MonitoringDecision.
         observed = max(
             ((persistence or {}).get(kpi, 0) for kpi in sla_analysis.violations), default=0
         )
-        if NON_RT_MIN_PERSISTENCE > 1 and observed < NON_RT_MIN_PERSISTENCE:
+        min_persistence = setting("non_rt_min_persistence", NON_RT_MIN_PERSISTENCE)
+        if min_persistence > 1 and observed < min_persistence:
             if any(i.agent == "non_rt_ric" for i in decision.selected_agents):
                 decision.selected_agents = [
                     i for i in decision.selected_agents if i.agent != "non_rt_ric"
                 ]
                 notes.append(
                     f"non_rt_ric not invoked: the violation persisted {observed} "
-                    f"consecutive record(s), policy actions need {NON_RT_MIN_PERSISTENCE}."
+                    f"consecutive record(s), policy actions need {min_persistence}."
                 )
 
         if not decision.selected_agents:

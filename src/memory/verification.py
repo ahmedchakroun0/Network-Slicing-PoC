@@ -6,6 +6,8 @@ violation the action targeted is gone:
 
     resolved   none of the KPIs violated at action time is violated any more
     improved   still violated, but every one of them is closer to its budget
+    partial    still violated; some are closer to their budget, none is further
+               (the others moved less than TOLERANCE)
     worse      at least one of them is further from its budget
     unchanged  otherwise (within TOLERANCE)
     unknown    one of them cannot be measured in the new record
@@ -40,6 +42,8 @@ def _classify(before: dict[str, float], after: dict[str, float], still_violated:
         return "improved"
     if any(c >= TOLERANCE for c in changes):
         return "worse"
+    if any(c <= -TOLERANCE for c in changes):
+        return "partial"
     return "unchanged"
 
 

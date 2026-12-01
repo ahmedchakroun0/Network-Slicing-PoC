@@ -1,0 +1,2 @@
+run_id,cell_id,slice_id,cause,from_step,until_step,first_violation,detected,mitigated,time_to_detect,time_to_mitigate,violation_steps,relapses,manifested,recovered,recovered_by_action,self_recovers,actions_executed,run_end
+smoke/default/embb_prb_starvation/s1/r0,bs2,eMBB,prb_starvation,0,,0,0,3,0,3,3,0,True,True,True,False,4,9

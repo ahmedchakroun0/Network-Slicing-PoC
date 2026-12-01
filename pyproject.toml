@@ -21,7 +21,8 @@ dependencies = [
     "uvicorn (>=0.54.0,<1.0.0)",
     "httpx (>=0.28.1,<1.0.0)",
     "mcp (>=2.2,<3)",
-    "httpx2 (>=2.5,<3)"
+    "httpx2 (>=2.5,<3)",
+    "pyyaml (>=6.0.3,<7.0.0)"
 ]
 
 
@@ -47,6 +48,8 @@ asyncio_mode = "auto"
 [tool.ruff]
 target-version = "py312"
 line-length = 100
+# Third-party code kept in the tree, not ours to lint.
+extend-exclude = ["ns3-iboran"]
 
 [tool.ruff.lint]
 # pyflakes, pycodestyle errors, bugbear, import order, pyupgrade, ruff.

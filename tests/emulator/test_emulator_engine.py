@@ -62,11 +62,19 @@ def test_prb_change_switches_trace_at_next_step(bank, make_scenario):
     before = _by_slice(emu.step())["eMBB"]
     out = emu.set_prb("bs2", "eMBB", 72)
     assert out["previous"] == {"eMBB": 18, "MTC": 21, "URLLC": 11}
-    assert out["current"] == {"eMBB": 36, "MTC": 3, "URLLC": 11}
+    # Every slice keeps the guaranteed minimum (5 PRBs): not MTC 3 / URLLC 11.
+    assert out["current"] == {"eMBB": 36, "MTC": 9, "URLLC": 5}
     assert out["effective_step"] == 1
     after = _by_slice(emu.step())["eMBB"]
     assert after.slice_prb == 36
     assert after.dl_throughput_mbps > before.dl_throughput_mbps * 1.9
+
+
+def test_the_guaranteed_minimum_per_slice_is_a_scenario_setting(bank, make_scenario):
+    floor = make_scenario(tr=9)
+    no_floor = floor.model_copy(update={"min_slice_prb": 0})
+    assert min(Emulator(bank, floor).set_prb("bs2", "eMBB", 72)["current"].values()) >= 5
+    assert Emulator(bank, no_floor).set_prb("bs2", "eMBB", 72)["current"]["MTC"] == 3
 
 
 def test_prb_request_is_snapped_and_reported(bank, make_scenario):

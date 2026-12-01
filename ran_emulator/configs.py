@@ -65,8 +65,11 @@ def snap(
     slice_id: SliceType | None,
     target_prb: float | None,
     policies: dict[SliceType, Policy],
+    min_slice_prb: int = 0,
 ) -> Split:
-    """The recorded split closest to the request that respects the slice policies.
+    """The recorded split closest to the request that respects the slice
+    policies and leaves every slice at least `min_slice_prb` PRBs (the
+    operator's guaranteed minimum; scenario.min_slice_prb).
 
     Ranked, in order, by: distance of the target slice to its request; number
     of other slices changed; weighted change of the other slices, where MTC
@@ -74,9 +77,11 @@ def snap(
     (slice_id None) only the other criteria apply: used to re-snap after a
     policy change.
     """
-    candidates = [s for s in SPLITS if within_policies(s, policies)]
+    candidates = [s for s in SPLITS if within_policies(s, policies)
+                  and min(s.of(x) for x in SLICES) >= min_slice_prb]
     if not candidates:
-        raise ValueError("no recorded PRB split satisfies the slice policies in force")
+        raise ValueError("no recorded PRB split satisfies the slice policies in force and "
+                         f"leaves every slice at least {min_slice_prb} PRBs")
     others = [o for o in SLICES if o != slice_id]
 
     def cost(s: Split) -> tuple[float, int, float, int]:

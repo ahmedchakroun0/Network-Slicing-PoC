@@ -15,6 +15,7 @@ import uvicorn
 from ran_emulator.api import create_app
 from ran_emulator.scenarios import SCENARIO_DIR, load_scenario
 from ran_emulator.traces import TraceBank
+from src.observability.logging import configure_logging
 
 
 def main() -> None:
@@ -35,7 +36,7 @@ def main() -> None:
     p.add_argument("--port", type=int, default=8100)
     a = p.parse_args()
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    configure_logging("emulator", "INFO")
     scenario = load_scenario(a.scenario)
     if a.seed is not None:
         scenario = scenario.model_copy(update={"seed": a.seed})

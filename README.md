@@ -1481,6 +1481,7 @@ taken:
 |---|---|
 | `resolved` | none of those KPIs is still violated |
 | `improved` | still violated, but every one of them is closer to its budget |
+| `partial` | still violated; some are closer to their budget, none is further (the others moved less than 2 %) |
 | `worse` | at least one of them is further from its budget |
 | `unchanged` | no change beyond a 2 % tolerance |
 | `unknown` | one of them cannot be measured in the new record |
@@ -1540,3 +1541,219 @@ curl -s localhost:8100/sim/actions            # every control applied
 curl -s localhost:8100/sim/violations         # calls that got past governance (should be empty)
 curl -s "localhost:8100/cells/bs2/kpis?from_step=0"
 ```
+
+---
+
+# Evaluation framework
+
+Everything the paper's evaluation needs is produced by one command per experiment:
+- runs fully described by their settings;
+- a timing span tree per record;
+- the KPI series of every record;
+- a ground-truth oracle per scenario;
+- five metric families compared across variants.
+
+## 1. Mechanisms you can switch (`src/core/settings.py`)
+
+A run binds one `RunSettings`, and every component reads it at call time. The defaults come from
+the usual environment variables, so behaviour without a config is unchanged.
+
+| Setting | Default | What it switches |
+|---|---|---|
+| `governance_llm_review` | true | stage 5 of the gate (the LLM review of each protected call) |
+| `governance_llm_timeout_s` | `GOVERNANCE_LLM_TIMEOUT_S` (180) | review timeout (fail closed) |
+| `max_protected_calls` | `MAX_PROTECTED_CALLS_PER_INVOCATION` (20) | protected calls per RIC invocation |
+| `non_rt_min_persistence` | `NON_RT_MIN_PERSISTENCE` (3) | violated records before a Non-RT policy (1 = no gate) |
+| `working_memory` | true | Redis memory: persistence, history, verified outcomes |
+| `memory_max_records` | `MEMORY_MAX_RECORDS` (30) | events kept per list in memory |
+| `knowledge_search` | true | `search_ran_knowledge` offered to the RIC agents |
+| `forced_tool_calls` | true | the middleware forces an action tool call when the model makes none |
+| `model`, `temperature` | `MODEL_NAME`, 0 | the gateway model and its sampling |
+| `max_executed_per_invocation` | `MAX_EXECUTED_PER_INVOCATION`, 1 | actions executed per RIC invocation; after it the agent gets one closing turn without tools. Protected calls of one invocation are gated one at a time, so parallel calls see each other |
+| `one_agent_per_record` | true | when Monitoring escalates a persistent violation to the Non-RT RIC, only the Non-RT RIC acts on that record, so each recovery is attributable to one agent |
+| `max_output_tokens` | `LLM_MAX_OUTPUT_TOKENS`, 8192 | output tokens per model call, reasoning included; stops a runaway generation (a cut call is logged and counted as `truncated_calls`) |
+| `transport` | `inprocess` | how agents reach each other (A2A comes with `feat/a2a-protocol`) |
+
+For a single run:
+
+```bash
+poetry run python scripts/run_loop.py --scenario embb_prb_starvation --steps 20 \
+    --set governance_llm_review=false --set max_protected_calls=2
+poetry run python scripts/run_loop.py --scenario cell_interference --config my_settings.yaml
+```
+
+Every run stores the following in `runs.config`:
+- its full settings, the overrides, and a `config_hash` that repeats of one configuration share;
+- the git commit (with `-dirty` when uncommitted changes exist);
+- the knowledge file;
+- the scenario's oracle, frozen at run time.
+
+## 2. Experiments (`experiments/*.yaml`, `scripts/run_experiment.py`)
+
+```yaml
+name: governance_ablation
+scenarios: [embb_prb_starvation, cell_interference, urllc_link_degradation, baseline_bs2]
+seeds: [1, 2, 3]
+repeats: 1              # identical reruns of each cell, for reproducibility
+steps: 60               # must reach every scenario's fault (checked before any run)
+base: {temperature: 0, max_protected_calls: 20, ...}   # pin every mechanism under study
+variants:
+  full: {}
+  no_llm_review: {governance_llm_review: false}
+```
+
+```bash
+poetry run python scripts/run_experiment.py experiments/governance_ablation.yaml --dry-run
+poetry run python scripts/run_experiment.py experiments/governance_ablation.yaml --log-json
+poetry run python scripts/compare_experiment.py results/governance_ablation/manifest.json [--by scenario]
+```
+
+**Campaigns.** Several experiments run under one name, are stored together and compared
+side by side:
+
+```bash
+poetry run python scripts/run_experiment.py --campaign paper-v1 \
+    experiments/governance_ablation.yaml experiments/agent_ablation.yaml \
+    experiments/reproducibility.yaml
+poetry run python scripts/compare_experiment.py --campaign results/paper-v1   # compare again
+```
+
+```
+results/paper-v1/
+  campaign.json                 experiments, spec files, git commit, dates
+  governance_ablation/          manifest.json, comparison.csv, table_*.tex, figure data
+  agent_ablation/
+  reproducibility/
+  summary/                      every experiment/variant side by side, runs.csv (every run)
+```
+
+Run ids get the campaign as prefix (`paper-v1/governance_ablation/full/...`), so campaigns never
+mix in MongoDB. Rerun the same command to resume: runs that finished every step are skipped;
+runs stopped by the model provider, interrupted (Ctrl+C, crash) or cut short are run again.
+
+When every model of the fallback chain is rate-limited, the run is `stopped` and the experiment
+**halts** (exit code 3) instead of starting runs that would stop at their first record. Resume
+with the same command once the provider's limit resets. A run that ends any other way before
+its last step is `interrupted`, never `finished`.
+
+Only **finished** runs are compared. A stopped or failed run is left out, listed under
+`excluded` in `comparison.json` and printed. The `setup` rows show the runs per group and the
+models that actually answered. A group served partly by a fallback model is not comparable with
+one served by the configured model.
+
+- Runs are named `<experiment>/<variant>/<scenario>/s<seed>/r<repeat>`.
+- `results/<experiment>/manifest.json` lists every run and its status.
+- A run already finished in MongoDB is skipped, so an interrupted experiment resumes. Use
+  `--force` to rerun.
+- The variants are compared automatically at the end.
+- Pin the mechanisms you study in `base`: otherwise a default comes from the `.env` of the machine
+  that runs the experiment, and two variants may silently be the same.
+
+Shipped specs:
+
+| Spec | Contents |
+|---|---|
+| `smoke.yaml` | 2 runs of 10 steps (a fault from step 0, a healthy cell), to check the pipeline |
+| `governance_ablation.yaml` | review, forcing and call cap |
+| `agent_ablation.yaml` | memory, knowledge search and Non-RT gate |
+| `reproducibility.yaml` | 5 repeats at temperature 0 and 0.7 |
+
+## 3. Ground truth: the scenario oracle
+
+Each scenario in `ran_emulator/scenarios/` declares an `oracle`:
+- its faults: cell, slice, violated KPIs, cause and step window;
+- the agents that should act;
+- `fixes`: actions that fix the fault on their own, for example a PRB share of at least 70 % for
+  eMBB starvation, or +6 dB of power for interference;
+- `harmful`: actions that move the fault slice further from its budget, or violate another slice;
+- `self_recovers`: whether the fault ends without any action;
+- `calibration`: how the rules were measured.
+
+The fixes and harmful rules are **measured on the emulator** by `scripts/calibrate_oracle.py`. For
+each scenario and seed (1, 2, 3), it applies every candidate action alone at the fault's first
+step, over each tool's range, and compares the next 8 steps with the same run without action:
+
+- **fix:** back within SLA within 3 steps and stays there for 80 % of the rest, when the baseline
+  is not;
+- **harmful:** the fault's distance to budget is 10 % larger than the baseline, or more violated
+  steps, or a new violation on another slice.
+
+A rule needs a fix on every seed; one harmful seed is enough. Rerun it after changing the
+emulator or the scenarios:
+
+```bash
+poetry run python scripts/calibrate_oracle.py            # print the verdict grid
+poetry run python scripts/calibrate_oracle.py --write    # replace the rules in the scenario files
+```
+
+Each executed call is judged `fix`, `harmful` or `neutral` on the values the RAN applied (a 65 %
+PRB request can be applied as 60 %); `verdict_requested` judges the request. The verdict appears in
+`actions.csv` as `oracle_verdict`. A run stores the oracle in force when it started, so older runs
+keep their older rules. The rules cover single actions taken at the start of the fault, not
+combinations.
+
+The first `warmup_steps` of a scenario (1 in the shipped scenarios) are not shown to the
+agents: the first window of a ColO-RAN trace is a start-up transient (eMBB reads ~2.3 Mbps, then
+~4.2 Mbps), which would be a false fault on every scenario. Those steps advance the emulator,
+so step numbers and fault windows are unchanged; their records are neither processed nor stored.
+The calibration acts at the first step after the warm-up, as the agents do.
+
+Every slice keeps at least `min_slice_prb` PRBs (scenario field, default 5: ColO-RAN's smallest
+URLLC share). A PRB change or policy never snaps to a split below it.
+
+## 4. What is measured
+
+**Timing spans** (`src/observability/timing.py`) nest like this:
+- `record`
+  - `node` (ingest, monitoring, near_rt_ric, non_rt_ric, finalize)
+    - `agent`
+      - `llm`: every model call, with tokens and the served model
+      - `knowledge`
+      - `tool_call`
+        - `governance`
+          - `governance_stage` (schema, policy_trust, sla, resource_safety, llm_review)
+        - `execution`
+          - `transport` (the MCP hop)
+
+They are stored per processed record (`records.timings`). Each action also carries
+`timing: {total_ms, governance_ms, execution_ms}`. Every record, healthy ones included, gets a row
+in the `steps` collection (KPIs, violations, outcome, duration).
+
+**Metric families** (`scripts/metrics/`, in `metrics.json` and the comparison tables):
+
+| Family | Metrics |
+|---|---|
+| Latency (ms) | record end to end; each node; each agent invocation split into model, tool calls, knowledge and overhead; each tool call split into governance, LLM review, execution and MCP hop; each governance stage; each model call per caller. Median, p95, max. |
+| Network outcomes | per fault: time to detect, time to mitigate (steps), violated steps, relapses, recovered and recovered **by an action**; collateral violations on other slices, PRBs taken from them and the fewest they held; KPI gap closed per action; controls reverted within 5 steps |
+| Decision quality | routing to the oracle's agents (after the routing rules, and by the Monitoring LLM alone); proposed calls that are a fix or harmful; first proposed and first executed call is a fix; executed calls that improved the KPIs; harmful and unnecessary calls executed |
+| Governance & cost | approval rate; harmful calls blocked; fixes rejected (false rejections), per stage, with calls stopped by an invocation limit counted apart; approved calls not harmful; forced calls; model calls and tokens per record, per run and per recovered fault; estimated USD (LiteLLM cost map, when the provider model has a price) |
+| Reproducibility | across repeats of one `config_hash`: Fleiss' κ and exact match per decision dimension (agents invoked, situation, tools proposed and executed, parameters, governance outcome); Jaccard of executed actions; agreement on recovery; CV of record latency, tokens and KPI trajectories |
+
+Every rate is reported with its n and a Wilson 95 % interval. Every distribution has n, median,
+p95 and max.
+
+**Outputs**
+- **Per run**, in `results/<run_id>/`:
+  - `metrics.json`, `records.csv`, `actions.csv` (with timing and the oracle verdict),
+    `expert_rating.csv`, `e4_table.tex`;
+  - `timings.csv` (one row per span), `steps.csv` (KPI series), `faults.csv` (one row per
+    oracle fault).
+- **Per experiment**, in `results/<experiment>/`:
+  - `comparison.csv` and `.json`, and `table_<family>.tex` for each family;
+  - `latency_samples.csv` (latency CDFs) and `kpi_series.csv` (KPI-over-time figures).
+
+## 5. Logging (`src/observability/logging.py`)
+
+Every entry point uses one set-up. Every line carries the context known at that point:
+`run_id`, `experiment`, `variant`, `scenario`, `seq`, `record_id`, `cell`, `slice`, `agent` and
+`tool`. With `--log-json`, the same events go to `logs/<service>.jsonl`, one JSON object per line.
+
+| Level | Content |
+|---|---|
+| ERROR | failures |
+| WARNING | rejected or forced calls, no action, fail-closed decisions, fallbacks |
+| INFO | the run start with its settings; one line per record; one line per protected call (outcome, stage, total/governance/execution ms); each verified outcome; the run end |
+| DEBUG | the full governance decision and stage detail |
+
+`--log-level` and `--log-json` work on `run_loop.py` and `run_experiment.py`. Noisy HTTP and
+LiteLLM loggers are kept at WARNING.

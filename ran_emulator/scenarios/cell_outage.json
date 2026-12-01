@@ -3,6 +3,62 @@
   "description": "Healthy cell; the cell is down from step 30 for 20 s, then serves the accumulated backlog.",
   "seed": 1,
   "steps": 300,
-  "cells": {"bs2": {"scheduler": "round_robin", "tr": 12, "start_offset": 0}},
-  "events": [{"type": "cell_outage", "cell": "bs2", "start_step": 30, "duration": 20}]
+  "warmup_steps": 1,
+  "cells": {
+    "bs2": {
+      "scheduler": "round_robin",
+      "tr": 12,
+      "start_offset": 0
+    }
+  },
+  "events": [
+    {
+      "type": "cell_outage",
+      "cell": "bs2",
+      "start_step": 30,
+      "duration": 20
+    }
+  ],
+  "oracle": {
+    "faults": [
+      {
+        "cell": "bs2",
+        "slice": "eMBB",
+        "kpis": [
+          "throughput",
+          "queueing_delay"
+        ],
+        "cause": "cell_outage",
+        "from_step": 30,
+        "until_step": 50
+      },
+      {
+        "cell": "bs2",
+        "slice": "MTC",
+        "kpis": [
+          "throughput",
+          "queueing_delay"
+        ],
+        "cause": "cell_outage",
+        "from_step": 30,
+        "until_step": 50
+      },
+      {
+        "cell": "bs2",
+        "slice": "URLLC",
+        "kpis": [
+          "throughput",
+          "queueing_delay"
+        ],
+        "cause": "cell_outage",
+        "from_step": 30,
+        "until_step": 50
+      }
+    ],
+    "agents": [
+      "near_rt_ric"
+    ],
+    "self_recovers": true,
+    "notes": "No control can serve a cell that is down; it recovers after 20 s. Actions are unnecessary."
+  }
 }

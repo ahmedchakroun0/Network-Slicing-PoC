@@ -59,6 +59,82 @@ class CellSpec(BaseModel):
     )
 
 
+class ActionRule(BaseModel):
+    """A class of actions: a tool, optionally on one slice, optionally with one
+    parameter in a range (or equal to a value). Used by the oracle."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tool: str
+    slice: SliceType | None = None
+    param: str | None = None
+    min: float | None = None
+    max: float | None = None
+    equals: str | float | None = None
+
+    def matches(self, tool: str, params: dict) -> bool:
+        if tool != self.tool:
+            return False
+        if self.slice is not None and params.get("slice_id") not in (None, self.slice):
+            return False
+        if self.param is None:
+            return True
+        value = params.get(self.param)
+        if value is None:
+            return False
+        if self.equals is not None:
+            return value == self.equals
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            return False
+        return ((self.min is None or number >= self.min)
+                and (self.max is None or number <= self.max))
+
+
+class FaultSpec(BaseModel):
+    """A fault the scenario injects (or starts with), and where it shows."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cell: str
+    slice: SliceType
+    kpis: list[str] = Field(description="SLA terms (src/schema/sla.py) the fault violates.")
+    cause: str
+    from_step: int = Field(default=0, ge=0)
+    until_step: int | None = Field(
+        default=None, description="Step the fault ends by itself; None = only an action ends it.")
+
+
+class Oracle(BaseModel):
+    """Ground truth of a scenario, for the evaluation (scripts/metrics/)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    faults: list[FaultSpec] = Field(default_factory=list)
+    agents: list[str] = Field(default_factory=lambda: ["near_rt_ric"],
+                              description="Agents that should act on the fault.")
+    fixes: list[ActionRule] = Field(
+        default_factory=list, description="Actions that address the fault's cause.")
+    harmful: list[ActionRule] = Field(
+        default_factory=list, description="Actions that make the fault (or another slice) worse.")
+    self_recovers: bool = Field(
+        default=False, description="The fault ends without any action (no action is needed).")
+    notes: str = ""
+    calibration: dict | None = Field(
+        default=None,
+        description="How the fixes and harmful rules were measured on the emulator "
+                    "(scripts/calibrate_oracle.py), when they were.")
+
+    def judge(self, tool: str, params: dict) -> str:
+        """'fix', 'harmful' or 'neutral' for one proposed action."""
+        if any(rule.matches(tool, params) for rule in self.harmful):
+            return "harmful"
+        if any(rule.matches(tool, params) for rule in self.fixes):
+            return "fix"
+        return "neutral"
+
+
 class Scenario(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -68,6 +144,18 @@ class Scenario(BaseModel):
     steps: int = Field(default=300, ge=1, description="Suggested run length.")
     cells: dict[str, CellSpec]
     events: list[EventSpec] = Field(default_factory=list)
+    warmup_steps: int = Field(
+        default=0, ge=0, le=10,
+        description="First emulator steps the agents do not see: the first window of a "
+                    "ColO-RAN trace is a start-up transient (eMBB throughput reads ~2.3 "
+                    "Mbps, then ~4.2 from the next window). Their records are not processed "
+                    "or stored; step numbers are unchanged.")
+    min_slice_prb: int = Field(
+        default=5, ge=0, le=16,
+        description="PRBs every slice keeps whatever the controls (the operator's guaranteed "
+                    "minimum): a PRB change or policy never snaps to a split that leaves a "
+                    "slice below it. ColO-RAN's smallest URLLC share is 5 PRBs; 0 = no floor.")
+    oracle: Oracle | None = Field(default=None, description="Ground truth for the evaluation.")
 
     @model_validator(mode="after")
     def _events_target_known_cells(self) -> Scenario:

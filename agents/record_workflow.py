@@ -24,17 +24,23 @@ One graph run per record gives one LangSmith trace per record (when tracing
 is enabled), with every node and LLM call nested under it.
 """
 
+import logging
 import operator
 from typing import Annotated, Any, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
 from agents.monitoring_agent import MonitoringAgent
+from src.core.settings import setting
 from src.memory.verification import verify
 from src.memory.working_memory import RedisWorkingMemory
+from src.observability.logging import log_context
+from src.observability.timing import NODE, RECORD, SpanSink, collect, span
 from src.repositories.mongo_repository import MongoRepository
 from src.schema.monitoring import AgentName, MonitoringDecision, SLAAnalysis, TelemetryRecord
 from src.schema.working_memory import ActionOutcome, RecordEvent
+
+logger = logging.getLogger(__name__)
 
 # Order in which the selected RIC agents run within one record.
 AGENT_ORDER: tuple[AgentName, ...] = ("near_rt_ric", "non_rt_ric")
@@ -94,6 +100,21 @@ def _status(result: Any) -> str | None:
     return getattr(result, "status", None)
 
 
+def _timed(name: str, node):
+    """The node, timed as a `node` span (the name stays the node's, for traces)."""
+
+    async def timed(state: RecordState) -> dict[str, Any]:
+        with span(NODE, name):
+            return await node(state)
+
+    timed.__name__ = name
+    return timed
+
+
+# The agent a persistent violation is escalated to (Monitoring's routing rule).
+ESCALATION = "non_rt_ric"
+
+
 class RecordWorkflow:
     """Builds and runs the record graph of one dataset run."""
 
@@ -112,12 +133,12 @@ class RecordWorkflow:
 
     def _build(self):
         graph = StateGraph(RecordState)
-        graph.add_node("ingest", self.ingest)
-        graph.add_node("skip_healthy", self.skip_healthy)
-        graph.add_node("monitoring", self.monitoring_decision)
+        graph.add_node("ingest", _timed("ingest", self.ingest))
+        graph.add_node("skip_healthy", _timed("skip_healthy", self.skip_healthy))
+        graph.add_node("monitoring", _timed("monitoring", self.monitoring_decision))
         for agent in AGENT_ORDER:
-            graph.add_node(agent, self._ric_node(agent))
-        graph.add_node("finalize", self.finalize)
+            graph.add_node(agent, _timed(agent, self._ric_node(agent)))
+        graph.add_node("finalize", _timed("finalize", self.finalize))
 
         graph.add_edge(START, "ingest")
         graph.add_conditional_edges("ingest", self._route_violation, ["monitoring", "skip_healthy"])
@@ -142,6 +163,15 @@ class RecordWorkflow:
             selected = (
                 {i.agent for i in decision.selected_agents} if decision.action_required else set()
             )
+            if ESCALATION in selected and len(selected) > 1 and setting(
+                    "one_agent_per_record", True):
+                # The escalation acts alone: two agents changing the same
+                # slice on one record make the recovery unattributable.
+                if candidates and candidates[0] != ESCALATION and candidates[0] in selected:
+                    logger.info("Skip %s on this record: escalated to %s (one agent per "
+                                "record)", ", ".join(sorted(selected - {ESCALATION})),
+                                ESCALATION)
+                selected = {ESCALATION}
             return next((a for a in candidates if a in selected), "finalize")
 
         return route
@@ -164,6 +194,9 @@ class RecordWorkflow:
             # `seq` is the emulator step of the record.
             due = await self.memory.pop_due(record.cell_id, record.slice_id, state.get("seq", 0))
             outcomes = [verify(check, record, analysis) for check in due]
+            for outcome in outcomes:
+                logger.info("Verified %s (%s, taken at %s): %s", outcome.tool, outcome.agent,
+                            outcome.rec, outcome.outcome)
             await self.memory.record_outcomes(record.cell_id, outcomes)
             if self.store is not None:
                 for outcome in outcomes:
@@ -242,21 +275,56 @@ class RecordWorkflow:
     # ------------------------------------------------------------------
 
     async def run(self, record: TelemetryRecord, seq: int = 0) -> RecordState:
-        """Run the graph for one record: one trace named after the record."""
-        return await self.graph.ainvoke(
-            {"record": record, "seq": seq, "agent_results": {}},
-            config={
-                "run_name": f"record {record.record_id}",
-                "tags": [record.cell_id, record.slice_id],
-                "metadata": {
-                    "run_id": self.run_id,
-                    "record_id": record.record_id,
-                    "seq": seq,
-                    "cell_id": record.cell_id,
-                    "slice_id": record.slice_id,
-                },
-            },
-        )
+        """Run the graph for one record: one trace named after the record.
+
+        The record's timing spans are collected here; every record (healthy,
+        done or failed) gets a row in the steps series, and a processed
+        record also gets its spans (records.timings).
+        """
+        state: RecordState = {}
+        outcome = "failed"
+        with collect() as sink, log_context(record_id=record.record_id, seq=seq,
+                                            cell=record.cell_id, slice=record.slice_id):
+            try:
+                with span(RECORD, record.record_id, seq=seq, cell=record.cell_id,
+                          slice=record.slice_id) as attrs:
+                    state = await self.graph.ainvoke(
+                        {"record": record, "seq": seq, "agent_results": {}},
+                        config={
+                            "run_name": f"record {record.record_id}",
+                            "tags": [record.cell_id, record.slice_id],
+                            "metadata": {
+                                "run_id": self.run_id,
+                                "record_id": record.record_id,
+                                "seq": seq,
+                                "cell_id": record.cell_id,
+                                "slice_id": record.slice_id,
+                            },
+                        },
+                    )
+                    outcome = state.get("outcome", "done")
+                    attrs["outcome"] = outcome
+            finally:
+                self._store_step(record, seq, state, outcome, sink)
+        return state
+
+    def _store_step(self, record: TelemetryRecord, seq: int, state: RecordState,
+                    outcome: str, sink: SpanSink) -> None:
+        if self.store is None:
+            return
+        analysis = state.get("sla_analysis") or MonitoringAgent.analyze_sla(record)
+        ms = next((s.ms for s in sink.spans if s.kind == RECORD), None)
+        try:
+            self.store.insert_step(
+                run_id=self.run_id, record_id=record.record_id, seq=seq,
+                telemetry=record.model_dump(mode="json"), violations=list(analysis.violations),
+                persistence=dict(state.get("persistence") or {}), outcome=outcome, ms=ms)
+            if outcome == "done":
+                self.store.set_timings(run_id=self.run_id, record_id=record.record_id,
+                                       spans=sink.as_dicts())
+        except Exception:
+            # The results store must never fail a record.
+            logger.exception("Could not store the step of %s", record.record_id)
 
     def draw_mermaid(self) -> str:
         """The workflow diagram, generated from the graph itself."""

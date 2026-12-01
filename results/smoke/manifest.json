@@ -1,0 +1,55 @@
+{
+  "experiment": {
+    "name": "smoke",
+    "description": "One 10-step run of each fault scenario with the default mechanisms.",
+    "scenarios": [
+      "embb_prb_starvation",
+      "urllc_link_degradation"
+    ],
+    "seeds": [
+      1
+    ],
+    "repeats": 1,
+    "steps": 10,
+    "emulator_url": "http://127.0.0.1:8100",
+    "base": {
+      "temperature": 0,
+      "max_output_tokens": 8192,
+      "max_protected_calls": 20,
+      "max_executed_per_invocation": 1,
+      "one_agent_per_record": true,
+      "non_rt_min_persistence": 3,
+      "governance_llm_review": true,
+      "forced_tool_calls": true,
+      "working_memory": true,
+      "knowledge_search": true
+    },
+    "variants": {
+      "default": {}
+    }
+  },
+  "runs": [
+    {
+      "run_id": "smoke/default/embb_prb_starvation/s1/r0",
+      "variant": "default",
+      "scenario": "embb_prb_starvation",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-11-29T19:50:37.943557+00:00",
+      "status": "finished",
+      "finished_at": "2026-11-29T20:05:18.427437+00:00"
+    },
+    {
+      "run_id": "smoke/default/urllc_link_degradation/s1/r0",
+      "variant": "default",
+      "scenario": "urllc_link_degradation",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-11-29T20:05:18.428079+00:00",
+      "status": "finished",
+      "finished_at": "2026-11-29T20:06:39.747351+00:00"
+    }
+  ],
+  "started_at": "2026-11-29T19:50:37.788087+00:00",
+  "finished_at": "2026-11-29T20:06:39.747545+00:00"
+}

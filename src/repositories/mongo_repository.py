@@ -55,6 +55,9 @@ class MongoRepository:
         db = client[database_name or os.environ.get("MONGO_DB", DEFAULT_MONGO_DB)]
         self.runs = db["runs"]
         self.records = db["records"]
+        # One compact row per record, healthy ones included: the KPI time
+        # series the network-outcome metrics need (records holds violations only).
+        self.steps = db["steps"]
         self.ensure_indexes()
 
     def ensure_indexes(self) -> None:
@@ -67,6 +70,7 @@ class MongoRepository:
             ]
         )
         self.records.create_index([("run_id", ASCENDING), ("sla.violations", ASCENDING)])
+        self.steps.create_index([("run_id", ASCENDING), ("seq", ASCENDING)])
 
     def _update_record(self, run_id: str, record_id: str, update: dict[str, Any]) -> None:
         self.records.update_one({"_id": record_key(run_id, record_id)}, update)
@@ -80,6 +84,13 @@ class MongoRepository:
         fields = doc.model_dump(by_alias=True, exclude={"id"})
         self.runs.update_one({"_id": run_id}, {"$setOnInsert": fields}, upsert=True)
 
+    def delete_run(self, run_id: str) -> int:
+        """Delete a run and everything stored for it (to rerun the same id).
+        Returns how many run documents were deleted (0 or 1)."""
+        self.records.delete_many({"run_id": run_id})
+        self.steps.delete_many({"run_id": run_id})
+        return self.runs.delete_one({"_id": run_id}).deleted_count
+
     def count(self, *, run_id: str, counters: dict[str, int]) -> None:
         """Increment run summary counters, e.g. {"rows_processed": 1}."""
         if counters:
@@ -87,14 +98,15 @@ class MongoRepository:
                 {"_id": run_id}, {"$inc": {f"summary.{k}": v for k, v in counters.items()}}
             )
 
-    def finish_run(self, *, run_id: str, stopped: str | None = None) -> None:
-        """Close the run; `stopped` is why it ended before its last row."""
-        update: dict[str, Any] = {
-            "status": "stopped" if stopped else "finished",
-            "finished_at": _now(),
-        }
-        if stopped:
-            update["stop_reason"] = stopped
+    def finish_run(self, *, run_id: str, stopped: str | None = None,
+                   interrupted: str | None = None) -> None:
+        """Close the run. `stopped`: the model provider ended it before its last
+        step (every model rate-limited). `interrupted`: it did not complete for
+        another reason (Ctrl+C, crash); such a run is never a finished run."""
+        status = "interrupted" if interrupted else "stopped" if stopped else "finished"
+        update: dict[str, Any] = {"status": status, "finished_at": _now()}
+        if interrupted or stopped:
+            update["stop_reason"] = interrupted or stopped
         self.runs.update_one({"_id": run_id}, {"$set": update})
 
     # ------------------------------------------------------------------
@@ -122,6 +134,32 @@ class MongoRepository:
         )
         fields = doc.model_dump(by_alias=True, exclude={"id", "monitoring", "agents", "error"})
         self.records.update_one({"_id": doc.id}, {"$setOnInsert": fields}, upsert=True)
+
+    def insert_step(
+        self,
+        *,
+        run_id: str,
+        record_id: str,
+        seq: int,
+        telemetry: dict[str, Any],
+        violations: list[str],
+        persistence: dict[str, int],
+        outcome: str,
+        ms: float | None,
+    ) -> None:
+        """The record's KPIs and what happened to it (skipped, done, failed)."""
+        self.steps.replace_one(
+            {"_id": record_key(run_id, record_id)},
+            {"run_id": run_id, "record_id": record_id, "seq": seq,
+             "cell_id": telemetry.get("cell_id"), "slice_id": telemetry.get("slice_id"),
+             "telemetry": telemetry, "violations": violations, "persistence": persistence,
+             "outcome": outcome, "ms": ms, "at": _now()},
+            upsert=True,
+        )
+
+    def set_timings(self, *, run_id: str, record_id: str, spans: list[dict[str, Any]]) -> None:
+        """The record's timing spans (src/observability/timing.py)."""
+        self._update_record(run_id, record_id, {"$set": {"timings": spans}})
 
     def set_decision(self, *, run_id: str, record_id: str, decision: dict[str, Any]) -> None:
         self._update_record(

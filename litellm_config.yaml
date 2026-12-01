@@ -1,38 +1,28 @@
+# Only providers whose key was checked to work (2026-11-29). Removed, with the
+# reason: HF (no Inference Providers credits), xAI Grok (no team credits),
+# Gemini (key rejected as invalid), both Mistral keys (no API subscription),
+# Ollama (llama3.1:8b not pulled locally). Re-add one once its account works.
 model_list:
-  - model_name: hf-network-slicing-model
-    litellm_params:
-      model: huggingface/meta-llama/Llama-3.1-8B-Instruct
-      api_key: os.environ/HF_TOKEN
-
-  - model_name: grok-network-slicing-model
-    litellm_params:
-      model: xai/grok-4.5
-      api_key: os.environ/GROK_API_KEY
-
-  - model_name: gemini-network-slicing-model
-    litellm_params:
-      model: gemini/gemini-3.8-flash
-      api_key: os.environ/GEMINI_API_KEY
-
-  # 8B (llama3.2:3b is below 7B). Needs: ollama pull llama3.1:8b
-  - model_name: ollama-network-slicing-model
-    litellm_params:
-      model: ollama_chat/llama3.1:8b
-      api_base: http://localhost:11434
-
+  # OpenRouter free tier (100 credits; free models come and go).
   - model_name: nvidia-network-slicing-model
     litellm_params:
       model: openrouter/nvidia/nemotron-3.5-lightning:free
       api_key: os.environ/OPEN_ROUTER_API_KEY
-  # open-mistral-7b is no longer offered; Ministral 8B supports tool calling.
-  - model_name: mistral-network-slicing-model
+
+  # Groq: fast (~1 s per call) but 8,000 tokens per minute per model on this
+  # key, below one Near-RT RIC call with history (5-19k input tokens): best as
+  # a fallback. tpm lets the router skip it before Groq returns a 429.
+  - model_name: groq-network-slicing-model
     litellm_params:
-      model: mistral/ministral-8b-latest
-      api_key: os.environ/MISTRAL_API_KEY
-  - model_name: mistral-network-slicing-model-2
+      model: groq/openai/gpt-oss-120b
+      api_key: os.environ/GROQ_API_KEY
+      tpm: 8000
+  - model_name: groq-qwen-network-slicing-model
     litellm_params:
-      model: mistral/ministral-8b-latest
-      api_key: os.environ/MISTRAL_API_KEY_2
+      model: groq/qwen/qwen3.8-27b
+      api_key: os.environ/GROQ_API_KEY
+      tpm: 8000
+
   # Mistral Small 3.1 24B: listed with tool calling, clean tool calls in a test.
   # Workers AI through its OpenAI-compatible endpoint: LiteLLM's cloudflare/
   # provider does not pass tools. CLOUDFLARE_API_BASE =
@@ -42,6 +32,7 @@ model_list:
       model: openai/@cf/mistralai/mistral-small-3.1-24b-instruct
       api_base: os.environ/CLOUDFLARE_API_BASE
       api_key: os.environ/CLOUDFLARE_API_KEY
+
 # MCP gateway: the RIC action tools (ric_tools/server.py, one server per role).
 # The agents connect to {LITELLM_API_BASE}/<server>/mcp with the LiteLLM key,
 # list the tools and call them only after governance approved the call
@@ -79,9 +70,22 @@ router_settings:
   num_retries: 2 # per model, with backoff, before falling back
   allowed_fails: 1 # failures per minute before a model is cooled down
   cooldown_time: 60 # seconds a failing model is skipped
+  # Each chain moves to another provider first, so one provider's outage or
+  # rate limit does not stop the run.
   fallbacks:
-    - nvidia-network-slicing-model: ["gemini-network-slicing-model"]
-    - mistral-network-slicing-model: ["mistral-network-slicing-model"]
-    - mistral-network-slicing-model-2: ["mistral-network-slicing-model-2"]
-    - cloudflare-network-slicing-model: ["nvidia-network-slicing-model"]
-    - gemini-network-slicing-model: ["nvidia-network-slicing-model"]
+    - nvidia-network-slicing-model:
+        ["cloudflare-network-slicing-model", "groq-network-slicing-model"]
+    - cloudflare-network-slicing-model:
+        ["nvidia-network-slicing-model", "groq-network-slicing-model"]
+    - groq-network-slicing-model:
+        [
+          "groq-qwen-network-slicing-model",
+          "cloudflare-network-slicing-model",
+          "nvidia-network-slicing-model",
+        ]
+    - groq-qwen-network-slicing-model:
+        [
+          "groq-network-slicing-model",
+          "cloudflare-network-slicing-model",
+          "nvidia-network-slicing-model",
+        ]

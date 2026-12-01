@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Latency: smoke}
+\label{tab:smoke-latency}
+\begin{tabular}{lr}
+\toprule
+Metric & default \\
+\midrule
+Record end to end, median (s) & 89.3 \\
+Record end to end, p95 (s) & 188.5 \\
+Monitoring decision, median (s) & 44.3 \\
+Near-RT RIC invocation, median (s) & 45.0 \\
+\quad of which model time, median (s) & 28.2 \\
+Non-RT RIC invocation, median (s) & 113.0 \\
+Tool call, median (ms) & 12579 \\
+\quad governance, median (ms) & 12541 \\
+\quad of which LLM review, median (ms) & 12971 \\
+\quad execution on the RAN, median (ms) & 56 \\
+\quad MCP hop, median (ms) & 55.5 \\
+\bottomrule
+\end{tabular}
+\end{table}

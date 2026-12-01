@@ -3,5 +3,110 @@
   "description": "eMBB starts with 18 of 50 PRBs and misses its throughput SLA on real traces; raising its PRB share (about 72%) switches to a recorded split that meets it.",
   "seed": 1,
   "steps": 300,
-  "cells": {"bs2": {"scheduler": "round_robin", "tr": 9, "start_offset": 0}}
+  "warmup_steps": 1,
+  "cells": {
+    "bs2": {
+      "scheduler": "round_robin",
+      "tr": 9,
+      "start_offset": 0
+    }
+  },
+  "oracle": {
+    "faults": [
+      {
+        "cell": "bs2",
+        "slice": "eMBB",
+        "kpis": [
+          "throughput",
+          "queueing_delay"
+        ],
+        "cause": "prb_starvation",
+        "from_step": 0
+      }
+    ],
+    "agents": [
+      "near_rt_ric"
+    ],
+    "fixes": [
+      {
+        "tool": "adjust_prb_allocation",
+        "slice": "eMBB",
+        "param": "prb_percentage",
+        "min": 70.0
+      },
+      {
+        "tool": "update_slice_resource_policy",
+        "slice": "eMBB",
+        "param": "min_prb_ratio_pct",
+        "min": 70.0
+      }
+    ],
+    "harmful": [
+      {
+        "tool": "adjust_prb_allocation",
+        "slice": "eMBB",
+        "param": "prb_percentage",
+        "max": 20.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "mcs_offset",
+        "max": -2.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "mcs_offset",
+        "min": 1.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "target_bler",
+        "max": 0.02
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "target_bler",
+        "min": 0.2
+      },
+      {
+        "tool": "optimize_scheduler",
+        "param": "scheduler",
+        "equals": "waterfilling"
+      },
+      {
+        "tool": "optimize_scheduler",
+        "param": "scheduler",
+        "equals": "proportional_fair"
+      },
+      {
+        "tool": "adjust_power_control",
+        "param": "power_offset_db",
+        "max": -1.0
+      },
+      {
+        "tool": "optimize_handover",
+        "param": "handover_margin_db",
+        "max": 0.0
+      }
+    ],
+    "notes": "eMBB has 18 of 50 PRBs; it meets its SLA with about 36 (round robin) or 30 (proportional fair).",
+    "calibration": {
+      "by": "scripts/calibrate_oracle.py",
+      "at": "2026-12-01",
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "horizon_steps": 8,
+      "resolve_within_steps": 3,
+      "stay_share": 0.8,
+      "worse_by": 0.1,
+      "min_slice_prb": 5
+    }
+  }
 }

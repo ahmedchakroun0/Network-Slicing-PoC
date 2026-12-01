@@ -20,12 +20,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
+import json
 import logging
 import os
+import subprocess
 import sys
 import uuid
 from contextlib import AsyncExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -41,15 +44,17 @@ import ric_tools.knowledge
 from agents.monitoring_agent import MonitoringAgent
 from agents.near_rt_ric_agent import NearRTRICAgent
 from agents.non_rt_ric_agent import NonRTRICAgent
-from agents.ran_trust_governance import NON_RT_MIN_PERSISTENCE, RANTrustGovernanceAgent
+from agents.ran_trust_governance import RANTrustGovernanceAgent
 from agents.record_workflow import RecordWorkflow
-from middleware.ran_authorisation import MAX_PROTECTED_CALLS
 from ran_emulator.client import EmulatorClient
+from ran_emulator.scenarios import load_scenario
 from ric_tools.client import role_tools
 from ric_tools.registry import AgentRole
 from scripts.evaluate_run import evaluate
 from src.core.llm import PROVIDER_GUARD, ModelProviderStopped, create_llm
+from src.core.settings import RunSettings, load_settings, use_settings
 from src.memory.working_memory import RedisWorkingMemory
+from src.observability.logging import configure_logging, log_context
 from src.repositories.mongo_repository import MongoRepository
 from src.schema.monitoring import TelemetryRecord
 from src.schema.sla import SLA_PROFILES
@@ -70,6 +75,33 @@ class RunConfig:
     emulator_url: str = DEFAULT_EMULATOR_URL
     knowledge_file: Path = DEFAULT_KNOWLEDGE_FILE
     results_dir: Path | None = None
+    # The mechanisms of this run (src/core/settings.py) and, when the run is
+    # part of an experiment (scripts/run_experiment.py), where it belongs.
+    settings: RunSettings = field(default_factory=RunSettings)
+    experiment: str | None = None
+    variant: str | None = None
+    repeat: int | None = None
+
+
+def _git_commit() -> str | None:
+    try:
+        out = subprocess.run(["git", "rev-parse", "HEAD"], cwd=_ROOT, capture_output=True,
+                             text=True, timeout=5, check=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain"], cwd=_ROOT, capture_output=True,
+                               text=True, timeout=5, check=True).stdout.strip()
+        return f"{out}{'-dirty' if dirty else ''}"
+    except Exception:
+        return None
+
+
+def _oracle(scenario: str) -> dict[str, Any] | None:
+    """The scenario's ground truth, frozen into the run (the file may change later)."""
+    try:
+        oracle = load_scenario(scenario).oracle
+    except Exception:
+        logger.warning("Scenario %s not readable here: no oracle stored for the run", scenario)
+        return None
+    return oracle.model_dump(mode="json") if oracle is not None else None
 
 
 def _use_knowledge_file(path: Path) -> None:
@@ -79,16 +111,35 @@ def _use_knowledge_file(path: Path) -> None:
 
 
 def _run_config(config: RunConfig, emulator_state: dict[str, Any]) -> dict[str, Any]:
-    """What the run was configured with, stored once on the run document."""
+    """What the run was configured with, stored once on the run document:
+    enough to rerun it (settings, scenario, seed, steps, code version) and to
+    evaluate it (oracle, SLA profiles)."""
+    settings = config.settings.model_dump(mode="json")
+    scenario = emulator_state.get("scenario", config.scenario)
+    seed = emulator_state.get("seed", config.seed)
+    reproducible = {"scenario": scenario, "seed": seed, "steps": config.steps,
+                    "settings": settings}
     return {
         "source": "emulator",
-        "scenario": emulator_state.get("scenario", config.scenario),
-        "seed": emulator_state.get("seed", config.seed),
+        "scenario": scenario,
+        "seed": seed,
         "steps": config.steps,
         "emulator_url": config.emulator_url,
-        "model": os.environ.get("MODEL_NAME"),
-        "non_rt_min_persistence": NON_RT_MIN_PERSISTENCE,
-        "max_protected_calls": MAX_PROTECTED_CALLS,
+        "experiment": config.experiment,
+        "variant": config.variant,
+        "repeat": config.repeat,
+        "settings": settings,
+        "overrides": config.settings.overrides(),
+        # Repeats of one cell of an experiment share this hash.
+        "config_hash": hashlib.sha256(
+            json.dumps(reproducible, sort_keys=True).encode()).hexdigest()[:16],
+        "git_commit": _git_commit(),
+        "knowledge_file": str(config.knowledge_file),
+        "oracle": _oracle(config.scenario),
+        # Kept at the top level for the existing reports (compare_models.py).
+        "model": config.settings.model or os.environ.get("MODEL_NAME"),
+        "non_rt_min_persistence": config.settings.non_rt_min_persistence,
+        "max_protected_calls": config.settings.max_protected_calls,
         "sla_profiles": {
             slice_id: {kpi: term.model_dump() for kpi, term in profile.items()}
             for slice_id, profile in SLA_PROFILES.items()
@@ -102,15 +153,32 @@ async def run_loop(
     emulator: EmulatorClient | None = None,
     mcp_clients: dict[AgentRole, Client] | None = None,
 ) -> None:
-    """Run `config.steps` emulator steps through the agents.
+    """Run `config.steps` emulator steps through the agents, under the run's
+    settings (every component reads them at call time).
 
     `emulator` and `mcp_clients` are for tests (in-process emulator and MCP
     servers); by default the runner connects to the emulator at
     config.emulator_url and to the MCP servers through LiteLLM."""
+    with use_settings(config.settings), log_context(
+            run_id=config.run_id, experiment=config.experiment, variant=config.variant,
+            scenario=config.scenario):
+        await _run(config, emulator=emulator, mcp_clients=mcp_clients)
+
+
+async def _run(
+    config: RunConfig,
+    *,
+    emulator: EmulatorClient | None,
+    mcp_clients: dict[AgentRole, Client] | None,
+) -> None:
+    settings = config.settings
     _use_knowledge_file(config.knowledge_file)
 
-    memory = RedisWorkingMemory.from_url()
-    await memory.reset()
+    # Without working memory there is no persistence, history or verification.
+    memory = (RedisWorkingMemory.from_url(max_events=settings.memory_max_records)
+              if settings.working_memory else None)
+    if memory is not None:
+        await memory.reset()
     mongo_repository = MongoRepository()
     summary: dict[str, Any] = {
         "steps": 0,
@@ -123,6 +191,7 @@ async def run_loop(
     }
     stopped: str | None = None
     started = False
+    completed = False
 
     async with AsyncExitStack() as stack:
         try:
@@ -139,7 +208,9 @@ async def run_loop(
                 for role in ("near_rt_ric", "non_rt_ric")
             }
 
-            governance_agent = RANTrustGovernanceAgent()
+            governance_agent = RANTrustGovernanceAgent(
+                use_llm=settings.governance_llm_review,
+                llm_timeout_s=settings.governance_llm_timeout_s)
             ric_agents = {
                 role: cls(
                     trust_governance_agent=governance_agent,
@@ -169,16 +240,24 @@ async def run_loop(
             )
             started = True
             logger.info(
-                "Run %s: %d steps of scenario %s",
+                "Run %s: %d steps of scenario %s, settings %s",
                 config.run_id,
                 config.steps,
                 emulator_state.get("scenario"),
+                settings.model_dump(),
             )
             PROVIDER_GUARD.reset()
 
+            warmup = load_scenario(config.scenario).warmup_steps
             for step in range(config.steps):
                 records = await emulator.step_records()
                 summary["steps"] += 1
+                if step < warmup:
+                    # The trace's start-up transient: not shown to the agents.
+                    summary["warmup_steps"] = summary.get("warmup_steps", 0) + 1
+                    mongo_repository.count(run_id=config.run_id,
+                                           counters={"steps": 1, "warmup_steps": 1})
+                    continue
                 summary["rows_selected"] += len(records)
                 mongo_repository.count(
                     run_id=config.run_id, counters={"steps": 1, "rows_selected": len(records)}
@@ -191,11 +270,21 @@ async def run_loop(
                         break
                 if stopped is not None:
                     break
+            completed = True
         finally:
-            # Always close the run, even on Ctrl+C or a crash mid-run.
+            # Always close the run, even on Ctrl+C or a crash mid-run; a run
+            # that did not reach its last step (nor was stopped by the
+            # provider) is "interrupted", never "finished".
             if started:
-                mongo_repository.finish_run(run_id=config.run_id, stopped=stopped)
-            await memory.close()
+                if completed or stopped is not None:
+                    mongo_repository.finish_run(run_id=config.run_id, stopped=stopped)
+                else:
+                    error = sys.exc_info()[1]
+                    reason = (f"{type(error).__name__} at step {summary['steps']}"
+                              if error is not None else f"ended at step {summary['steps']}")
+                    mongo_repository.finish_run(run_id=config.run_id, interrupted=reason)
+            if memory is not None:
+                await memory.close()
 
     if started and config.results_dir is not None:
         # The run is safe in MongoDB: a failure here loses no result.
@@ -319,13 +408,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="Parent directory of the run's result files (results/<run_id>/).",
     )
     parser.add_argument(
+        "--config", default=None,
+        help="YAML file with the run settings (src/core/settings.py: governance review, "
+             "call cap, persistence, memory, knowledge search, forcing, model, temperature).",
+    )
+    parser.add_argument(
+        "--set", dest="overrides", action="append", default=[], metavar="KEY=VALUE",
+        help="Override one setting, e.g. --set governance_llm_review=false (repeatable).",
+    )
+    parser.add_argument(
+        "--force", action="store_true",
+        help="Rerun an existing --run-id: its stored results are deleted first.",
+    )
+    parser.add_argument("--log-level", default="INFO", help="DEBUG, INFO, WARNING or ERROR.")
+    parser.add_argument("--log-json", action="store_true",
+                        help="Also write JSON-lines logs to logs/run_loop.jsonl.")
+    parser.add_argument(
         "--debug", action="store_true", help="Enable verbose LangChain tracing (set_debug)."
     )
     return parser
 
 
-def parse_args() -> RunConfig:
+def parse_args() -> tuple[RunConfig, bool]:
     args = build_parser().parse_args()
+    configure_logging("run_loop", args.log_level, json_file=args.log_json)
     # Verbose LangChain tracing is opt-in (it is very large and slows runs).
     set_debug(bool(args.debug))
     return RunConfig(
@@ -336,15 +442,20 @@ def parse_args() -> RunConfig:
         emulator_url=args.emulator_url,
         knowledge_file=args.knowledge_file,
         results_dir=args.results_dir,
-    )
+        settings=load_settings(args.config, args.overrides),
+    ), args.force
 
 
 def main() -> None:
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
-    config = parse_args()
+    config, force = parse_args()
+    repository = MongoRepository()
+    if repository.runs.find_one({"_id": config.run_id}, {"_id": 1}):
+        if not force:
+            # Reusing the id would mix the old and the new results.
+            sys.exit(f"run {config.run_id} already exists: pass --force to replace it, "
+                     "or choose another --run-id")
+        repository.delete_run(config.run_id)
+        logger.info("Deleted the previous results of run %s", config.run_id)
     print(f"run_id: {config.run_id}")
     asyncio.run(run_loop(config))
 

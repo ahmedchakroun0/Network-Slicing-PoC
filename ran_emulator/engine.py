@@ -311,7 +311,8 @@ class Emulator:
             limits.outside(prb_percentage, limits.PRB_PERCENTAGE_RANGE, "prb_percentage"),
         )
         try:
-            target = snap(cell.split, slice_id, prb_percentage * CELL_PRB / 100, cell.policies())
+            target = snap(cell.split, slice_id, prb_percentage * CELL_PRB / 100, cell.policies(),
+                          self.scenario.min_slice_prb)
         except ValueError as exc:
             self._check("prb", cell_id, args, str(exc))
             raise
@@ -474,7 +475,7 @@ class Emulator:
         note = None
         if not within_policies(cell.split, policies):
             try:
-                target = snap(cell.split, None, None, policies)
+                target = snap(cell.split, None, None, policies, self.scenario.min_slice_prb)
             except ValueError as exc:
                 self._check("policy", cell_id, args, str(exc))
                 raise

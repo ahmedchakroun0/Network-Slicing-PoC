@@ -1,0 +1,3 @@
+group,run_id,cell_id,slice_id,cause,from_step,until_step,first_violation,detected,mitigated,time_to_detect,time_to_mitigate,violation_steps,relapses,manifested,recovered,recovered_by_action,self_recovers,actions_executed,run_end
+default,smoke/default/embb_prb_starvation/s1/r0,bs2,eMBB,prb_starvation,0,,0.0,0.0,,0.0,,10,0,True,False,False,False,4,9
+default,smoke/default/urllc_link_degradation/s1/r0,bs2,URLLC,link_degradation,30,120.0,,,,,,0,0,False,False,False,False,0,9

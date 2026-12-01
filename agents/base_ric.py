@@ -33,7 +33,10 @@ from middleware.ran_authorisation import (
 from ric_tools.knowledge import search_ran_knowledge
 from ric_tools.registry import PROTECTED_TOOLS
 from src.core.llm import create_llm, message_text
+from src.core.settings import setting
 from src.memory.working_memory import RedisWorkingMemory
+from src.observability.logging import log_context
+from src.observability.timing import AGENT, span
 from src.repositories.mongo_repository import MongoRepository
 from src.schema.mongo_run_document import ActionEntry, AgentMessage, KnowledgeEntry
 from src.schema.monitoring import AgentInvocation
@@ -107,8 +110,10 @@ class BaseRICAgent(ABC):
 
     @property
     def tools(self) -> list[BaseTool]:
-        """What the LLM is given: the knowledge search and the action tools."""
-        return [search_ran_knowledge, *(self.action_tools or [])]
+        """What the LLM is given: the knowledge search (unless the run switched
+        it off, RunSettings.knowledge_search) and the action tools."""
+        knowledge = [search_ran_knowledge] if setting("knowledge_search", True) else []
+        return [*knowledge, *(self.action_tools or [])]
 
     async def _build_agent(self):
         base_prompt = self.prompt_path.read_text(encoding="utf-8")
@@ -141,7 +146,8 @@ the executed ones fixed the violation, checked on the next record):
 Do not repeat a call that was just rejected with the same parameters, nor an
 action whose outcome was "unchanged" or "worse": choose a different action.
 An action whose outcome was "improved" may need a further step in the same
-direction.
+direction; after "partial" (some violated KPIs closer to budget, none worse),
+the KPIs that did not move may need another action.
 
 Your action tools: {action_tool_names}.
 Pass `target` (and `slice_id` only when the tool declares that parameter)
@@ -335,7 +341,14 @@ Do not claim an action executed unless its tool result confirms it.
             )
 
     async def invoke(self, invocation: AgentInvocation) -> RICResult:
-        """Invoke this RIC agent for one Monitoring Agent instruction."""
+        """Invoke this RIC agent for one Monitoring Agent instruction (timed
+        as an `agent` span: model calls, knowledge and tool calls nest in it)."""
+        with span(AGENT, self.agent_name) as attrs, log_context(agent=self.agent_name):
+            result = await self._invoke(invocation)
+            attrs["status"] = result.status
+        return result
+
+    async def _invoke(self, invocation: AgentInvocation) -> RICResult:
 
         if invocation.agent != self.agent_name:
             raise ValueError(f"{type(self).__name__} cannot handle agent={invocation.agent!r}")

@@ -1,0 +1,27 @@
+# What the agents' own mechanisms contribute: working memory (persistence,
+# history, verified outcomes), the knowledge search, and the Non-RT gate.
+name: agent_ablation
+description: Agent mechanisms switched off one at a time.
+scenarios: [embb_prb_starvation, embb_demand_surge, cell_interference]
+seeds: [1, 2, 3]
+repeats: 1
+steps: 60   # faults start at step 30 (interference, surge, URLLC): 30 faulty steps
+base:
+  # Pinned so the results do not depend on the .env of the machine that runs them.
+  temperature: 0
+  max_output_tokens: 8192
+  max_protected_calls: 20
+  max_executed_per_invocation: 1
+  one_agent_per_record: true
+  non_rt_min_persistence: 3
+  governance_llm_review: true
+  forced_tool_calls: true
+  working_memory: true
+  knowledge_search: true
+variants:
+  full: {}
+  no_memory: {working_memory: false}
+  no_knowledge: {knowledge_search: false}
+  non_rt_immediate: {non_rt_min_persistence: 1}
+  stacked_actions: {max_executed_per_invocation: 3}   # several changes per record (earlier behaviour)
+  both_agents: {one_agent_per_record: false}          # Near-RT and Non-RT both act on an escalated record

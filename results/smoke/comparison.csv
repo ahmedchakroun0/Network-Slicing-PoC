@@ -1,0 +1,50 @@
+family,metric,default
+setup,Runs compared,2
+setup,Models that answered (share of calls),nvidia-network-slicing-model 100\%
+latency,"Record end to end, median (s)",89.3
+latency,"Record end to end, p95 (s)",188.5
+latency,"Monitoring decision, median (s)",44.3
+latency,"Near-RT RIC invocation, median (s)",45.0
+latency,"  of which model time, median (s)",28.2
+latency,"Non-RT RIC invocation, median (s)",113.0
+latency,"Tool call, median (ms)",12579
+latency,"  governance, median (ms)",12541
+latency,"  of which LLM review, median (ms)",12971
+latency,"  execution on the RAN, median (ms)",56
+latency,"  MCP hop, median (ms)",55.5
+outcomes,Faults recovered by an action,0\% (0/1)
+outcomes,Faults recovered (any cause),0\% (0/1)
+outcomes,"Time to detect, median (steps)",0.0
+outcomes,"Time to mitigate, median (steps)",--
+outcomes,"Violated steps per fault, mean",10.0
+outcomes,Relapses after recovery,0
+outcomes,Collateral violated steps (other slices),1
+outcomes,"PRBs taken from other slices (max per run, summed)",6
+outcomes,Fewest PRBs left to another slice,3
+outcomes,"KPI gap closed per action, median",0.11
+outcomes,Controls reverted within 5 steps,0
+decisions,Routing to the right agent,100\% (4/4)
+decisions,  by the Monitoring LLM alone,75\% (3/4)
+decisions,Proposed calls that are a fix,0\% (0/6)
+decisions,Proposed calls that are harmful,0\% (0/6)
+decisions,First executed call is a fix,0\% (0/1)
+decisions,Executed calls that improved the KPIs,60\% (3/5)
+decisions,Harmful calls executed,0
+decisions,Unnecessary calls executed,0
+governance_cost,Calls approved,71\% (5/7)
+governance_cost,Harmful calls blocked,--
+governance_cost,Fixes rejected (false rejections),--
+governance_cost,Approved calls not harmful,100\% (5/5)
+governance_cost,Calls forced by the middleware,71\% (5/7)
+governance_cost,"Model calls per processed record, mean",5.4
+governance_cost,"Tokens per processed record, mean (k)",40.0
+governance_cost,Tokens per fault recovered (k),--
+governance_cost,Estimated cost (USD),--
+reproducibility,Repeat groups,0
+reproducibility,"Agents invoked, Fleiss kappa",--
+reproducibility,"Tools executed, Fleiss kappa",--
+reproducibility,"Executed parameters, Fleiss kappa",--
+reproducibility,"Governance outcome, Fleiss kappa",--
+reproducibility,"Executed actions, Jaccard (median)",--
+reproducibility,"Record latency, CV",--
+reproducibility,"Tokens per run, CV",--

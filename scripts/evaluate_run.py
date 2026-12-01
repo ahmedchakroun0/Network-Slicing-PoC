@@ -17,16 +17,19 @@ Only records whose workflow completed (status "done") are evaluated: a record
 that failed, e.g. when every model was rate-limited and the run stopped, is
 counted but its calls are not, since the gate failed closed on them.
 
-The tools do not act on a network and the telemetry is replayed, so these
-metrics describe the decisions and the gate. They say nothing about whether
-an action would have fixed the violation.
+    timings.csv         one row per timing span of the processed records
+    steps.csv           the KPI series of every record, healthy ones included
+    faults.csv          one row per oracle fault: detection, mitigation, recovery
+
+metrics.json also holds the evaluation framework's families (scripts/metrics/):
+latency_ms, network_outcomes, decision_quality, governance_vs_oracle, cost and
+reproducibility (across repeats of one configuration), and each run's settings.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import math
 import sys
 from collections import Counter
 from pathlib import Path
@@ -42,6 +45,13 @@ from dotenv import load_dotenv
 from agents.monitoring_agent import MonitoringAgent
 from agents.ran_trust_governance import NON_RT_MIN_PERSISTENCE
 from scripts.agent_checks import annotate
+from scripts.metrics import common as _common
+from scripts.metrics.calls import applied_params, call_rows, oracle_of
+from scripts.metrics.decisions import decision_metrics
+from scripts.metrics.governance_cost import cost_metrics, governance_metrics
+from scripts.metrics.latency import latency_metrics, span_rows
+from scripts.metrics.outcomes import collateral, fault_rows, outcome_metrics
+from scripts.metrics.reproducibility import reproducibility
 from src.repositories.mongo_repository import MongoRepository
 from src.schema.monitoring import TelemetryRecord
 
@@ -58,46 +68,16 @@ RATING_COLUMNS = (
 )
 
 
-def wilson(successes: int, n: int, z: float = 1.96) -> tuple[float, float] | None:
-    """95% Wilson interval of a proportion. Treats calls as independent, which
-    consecutive records of one slice are not: read it as a lower bound on
-    the uncertainty."""
-    if n == 0:
-        return None
-    p = successes / n
-    denominator = 1 + z**2 / n
-    centre = (p + z**2 / (2 * n)) / denominator
-    half = z * math.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / denominator
-    return max(0.0, centre - half), min(1.0, centre + half)
-
-
-def _rate(successes: int, n: int) -> dict[str, Any]:
-    interval = wilson(successes, n)
-    return {
-        "count": successes,
-        "n": n,
-        "rate": successes / n if n else None,
-        "ci95": list(interval) if interval else None,
-    }
+# Shared with the metric families (scripts/metrics/common.py); the old names stay.
+wilson = _common.wilson
+_rate = _common.rate
+_distribution = _common.distribution
 
 
 def _seconds(start: Any, end: Any) -> float | None:
     if start is None or end is None:
         return None
     return (pd.Timestamp(end) - pd.Timestamp(start)).total_seconds()
-
-
-def _distribution(values: list[float]) -> dict[str, Any]:
-    series = pd.Series(values, dtype=float)
-    if series.empty:
-        return {"n": 0}
-    return {
-        "n": len(series),
-        "mean": series.mean(),
-        "median": series.median(),
-        "p95": series.quantile(0.95),
-        "max": series.max(),
-    }
 
 
 # --------------------------------------------------------------------------
@@ -114,6 +94,7 @@ def record_rows(
         telemetry, monitoring = doc["telemetry"], doc.get("monitoring") or {}
         agents = doc.get("agents") or {}
         finished = [a["finished_at"] for a in agents.values() if a.get("finished_at")]
+        spans = doc.get("timings") or []
         rows.append(
             {
                 "run_id": doc["run_id"],
@@ -140,6 +121,9 @@ def record_rows(
                 ),
                 "notes": " | ".join(monitoring.get("orchestration_notes", [])),
                 "ric_seconds": _seconds(monitoring.get("decided_at"), max(finished, default=None)),
+                "record_ms": next((x["ms"] for x in spans if x["kind"] == "record"), None),
+                "monitoring_ms": next((x["ms"] for x in spans
+                                       if x["kind"] == "node" and x["name"] == "monitoring"), None),
                 "llm_calls": (doc.get("llm") or {}).get("calls"),
                 "input_tokens": (doc.get("llm") or {}).get("input_tokens"),
                 "output_tokens": (doc.get("llm") or {}).get("output_tokens"),
@@ -150,9 +134,12 @@ def record_rows(
 
 
 def action_rows(
-    records: list[dict[str, Any]], rows_by_run: dict[str, list[dict[str, Any]]] | None = None
+    records: list[dict[str, Any]],
+    rows_by_run: dict[str, list[dict[str, Any]]] | None = None,
+    oracles: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     checks = annotate(records, rows_by_run)[1]
+    oracles = oracles or {}
     rows = []
     for doc in records:
         telemetry = doc["telemetry"]
@@ -191,6 +178,12 @@ def action_rows(
                         "execution": (action.get("execution") or {}).get("status"),
                         # Closed loop: what the slice's next record showed (verification).
                         "outcome": (action.get("outcome") or {}).get("outcome"),
+                        # Timing of the call (ms) and the scenario oracle's verdict.
+                        **{key: (action.get("timing") or {}).get(key)
+                           for key in ("total_ms", "governance_ms", "execution_ms")},
+                        # Judged on the applied values when executed (scripts/metrics/calls.py).
+                        "oracle_verdict": _verdict(oracles.get(doc["run_id"]), action,
+                                                   telemetry["slice_id"]),
                         **checks[(doc["run_id"], doc["seq"], agent, action.get("i", position))],
                     }
                 )
@@ -218,8 +211,12 @@ def action_outcomes(actions: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def invariant_violations(actions: list[dict[str, Any]]) -> dict[str, int]:
-    """What the gate guarantees, checked on the stored results: all must be 0."""
+def invariant_violations(
+    actions: list[dict[str, Any]], thresholds: dict[str, int] | None = None
+) -> dict[str, int]:
+    """What the gate guarantees, checked on the stored results: all must be 0.
+    `thresholds` gives each run's own Non-RT persistence setting."""
+    thresholds = thresholds or {}
     return {
         "rejected_but_executed": sum(
             not a["approved"] and a["execution"] == "executed" for a in actions
@@ -230,7 +227,7 @@ def invariant_violations(actions: list[dict[str, Any]]) -> dict[str, int]:
         "non_rt_below_persistence": sum(
             a["approved"]
             and a["agent"] == "non_rt_ric"
-            and a["max_persistence"] < NON_RT_MIN_PERSISTENCE
+            and a["max_persistence"] < thresholds.get(a["run_id"], NON_RT_MIN_PERSISTENCE)
             for a in actions
         ),
         "wrong_cell_executed": sum(
@@ -351,7 +348,20 @@ def llm_usage(records: list[dict[str, Any]], rows_without_violation: int) -> dic
         "totals": totals,
         "failed_calls": sum(u.get("failed_calls", 0) for u in measured),
         "calls_without_usage": sum(u.get("calls_without_usage", 0) for u in measured),
+        # Calls cut at max_output_tokens (a runaway generation, or a cap set too low).
+        "truncated_calls": sum(u.get("truncated_calls", 0) for u in measured),
     }
+
+
+def _verdict(oracle: Any, action: dict[str, Any], slice_id: str) -> str | None:
+    if oracle is None:
+        return None
+    params = {**(action.get("params") or {})}
+    params.setdefault("slice_id", slice_id)
+    execution = action.get("execution") or {}
+    if execution.get("status") == "executed":
+        params = applied_params(params, execution.get("result") or {})
+    return oracle.judge(action["tool"], params)
 
 
 def _bool_rate(values: list[Any]) -> dict[str, Any]:
@@ -562,7 +572,9 @@ def compute_metrics(
             },
         },
         "closed_loop": action_outcomes(actions),
-        "invariant_violations": invariant_violations(actions),
+        "invariant_violations": invariant_violations(actions, {
+            r["_id"]: (r.get("config") or {}).get("non_rt_min_persistence", NON_RT_MIN_PERSISTENCE)
+            for r in runs}),
         "cross_agent_conflicts": prb_policy_conflicts(actions),
         "latency_s": {
             **{agent: _distribution(values) for agent, values in durations.items()},
@@ -680,14 +692,34 @@ def latex_table(columns: dict[str, dict[str, Any]], caption: str, label: str) ->
     )
 
 
+def _step_rows(steps: dict[str, list[dict[str, Any]]]) -> list[dict[str, Any]]:
+    """steps.csv: the KPI series of every record (healthy ones included)."""
+    fields = ("dl_throughput_per_ue_mbps", "queueing_delay_ms", "slice_prb", "prb_utilisation",
+              "cell_spare_prb", "dl_cqi", "dl_mcs", "scheduler", "active_ues")
+    return [{"run_id": s["run_id"], "seq": s["seq"], "cell_id": s["cell_id"],
+             "slice_id": s["slice_id"], "outcome": s["outcome"],
+             "violations": ",".join(s.get("violations") or []), "record_ms": s.get("ms"),
+             **{f: (s.get("telemetry") or {}).get(f) for f in fields}}
+            for rows in steps.values() for s in rows]
+
+
 def write_outputs(
     out: Path,
     metrics: dict[str, Any],
     records: list[dict[str, Any]],
     actions: list[dict[str, Any]],
     rows_by_run: dict[str, list[dict[str, Any]]] | None = None,
+    steps: dict[str, list[dict[str, Any]]] | None = None,
+    faults: list[dict[str, Any]] | None = None,
+    spans: list[dict[str, Any]] | None = None,
 ) -> None:
     out.mkdir(parents=True, exist_ok=True)
+    if spans is not None:
+        pd.DataFrame(spans).to_csv(out / "timings.csv", index=False)
+    if steps is not None:
+        pd.DataFrame(_step_rows(steps)).to_csv(out / "steps.csv", index=False)
+    if faults is not None:
+        pd.DataFrame(faults).to_csv(out / "faults.csv", index=False)
     (out / "metrics.json").write_text(
         json.dumps(metrics, indent=2, default=float), encoding="utf-8"
     )
@@ -718,11 +750,40 @@ def collect(repository: MongoRepository, run_ids: list[str]) -> dict[str, Any]:
     rows_by_run = {
         run_id: [r.model_dump() for r in found] for run_id, found in rows.items() if found
     }
+    # The KPI series (steps) exists for runs made since it was added; older
+    # runs get no network outcomes.
+    steps: dict[str, list[dict[str, Any]]] = {run_id: [] for run_id in run_ids}
+    for step in repository.steps.find({"run_id": {"$in": run_ids}}).sort(
+            [("run_id", 1), ("seq", 1)]):
+        steps[step["run_id"]].append(step)
+    # An emulator run has no dataset file: the records it saw (healthy ones
+    # included, as the working memory did) are its steps.
+    for run_id, series in steps.items():
+        if run_id not in rows_by_run and series:
+            rows_by_run[run_id] = [s["telemetry"] for s in series if s.get("telemetry")]
     done = [doc for doc in records if doc.get("status") == "done"]
-    actions = action_rows(done, rows_by_run)
+    oracles = {run["_id"]: oracle_of(run) for run in runs}
+    actions = action_rows(done, rows_by_run, oracles)
     metrics = compute_metrics(runs, records, actions, rows_by_run)
     metrics["sla_detection"] = sla_detection(runs, records, rows)
-    return {"metrics": metrics, "records": done, "actions": actions, "rows_by_run": rows_by_run}
+
+    # The evaluation framework's families (scripts/metrics/).
+    calls = call_rows(done, oracles)
+    faults = [row for run_id in run_ids
+              for row in fault_rows(run_id, steps[run_id],
+                                    [c for c in calls if c["run_id"] == run_id], oracles[run_id])]
+    collaterals = [collateral(run_id, steps[run_id],
+                              [c for c in calls if c["run_id"] == run_id], oracles[run_id])
+                   for run_id in run_ids if steps[run_id]]
+    metrics["latency_ms"] = latency_metrics(done)
+    metrics["network_outcomes"] = outcome_metrics(faults, collaterals, calls)
+    metrics["decision_quality"] = decision_metrics(done, calls, oracles)
+    metrics["governance_vs_oracle"] = governance_metrics(calls)
+    metrics["cost"] = cost_metrics(runs, done, faults)
+    metrics["reproducibility"] = reproducibility(runs, done, steps, calls, faults)
+    metrics["settings"] = {r["_id"]: (r.get("config") or {}).get("settings") for r in runs}
+    return {"metrics": metrics, "records": done, "actions": actions, "rows_by_run": rows_by_run,
+            "steps": steps, "faults": faults, "spans": span_rows(done)}
 
 
 def evaluate(
@@ -734,7 +795,8 @@ def evaluate(
     """Compute the metrics of the runs and write their result files."""
     found = collect(repository, run_ids)
     out = out or results_dir / "+".join(run_ids)
-    write_outputs(out, found["metrics"], found["records"], found["actions"], found["rows_by_run"])
+    write_outputs(out, found["metrics"], found["records"], found["actions"], found["rows_by_run"],
+                  found["steps"], found["faults"], found["spans"])
     return out, found["metrics"]
 
 

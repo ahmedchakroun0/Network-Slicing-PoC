@@ -4,6 +4,7 @@ nodes, the shared state, and the trusted context given to the RIC agents."""
 import pytest
 
 from agents.record_workflow import RecordWorkflow
+from src.core.settings import RunSettings, use_settings
 from src.memory.working_memory import slice_key
 from src.schema.working_memory import ActionEvent
 
@@ -78,8 +79,9 @@ async def test_violation_runs_near_rt_with_trusted_context(
 
 
 @pytest.mark.asyncio
-async def test_persistent_violation_runs_near_rt_then_non_rt(
-    make_workflow, make_record, make_decision, make_invocation, fake_llm
+@pytest.mark.parametrize("one_agent", [True, False])
+async def test_persistent_violation_escalates_to_non_rt(
+    make_workflow, make_record, make_decision, make_invocation, fake_llm, one_agent
 ):
     order: list[str] = []
 
@@ -100,13 +102,19 @@ async def test_persistent_violation_runs_near_rt_then_non_rt(
                 selected_agents=[make_invocation("non_rt_ric"), make_invocation("near_rt_ric")]
             )
         )
-        state = await workflow.run(
-            make_record(record_id=f"rec-{i}", window_start_s=60.0 + i, **VIOLATION)
-        )
+        with use_settings(RunSettings(one_agent_per_record=one_agent)):
+            state = await workflow.run(
+                make_record(record_id=f"rec-{i}", window_start_s=60.0 + i, **VIOLATION)
+            )
 
     assert state["persistence"]["throughput"] == 3
-    assert order == ["near_rt_ric", "near_rt_ric", "near_rt_ric", "non_rt_ric"]
-    assert set(state["agent_results"]) == {"near_rt_ric", "non_rt_ric"}
+    if one_agent:
+        # The escalation acts alone on the 3rd record.
+        assert order == ["near_rt_ric", "near_rt_ric", "non_rt_ric"]
+        assert set(state["agent_results"]) == {"non_rt_ric"}
+    else:
+        assert order == ["near_rt_ric", "near_rt_ric", "near_rt_ric", "non_rt_ric"]
+        assert set(state["agent_results"]) == {"near_rt_ric", "non_rt_ric"}
 
 
 @pytest.mark.asyncio
@@ -139,7 +147,9 @@ async def test_non_rt_sees_the_controls_near_rt_just_executed(
                 selected_agents=[make_invocation("near_rt_ric"), make_invocation("non_rt_ric")]
             )
         )
-        await workflow.run(make_record(record_id=f"rec-{i}", window_start_s=60.0 + i, **VIOLATION))
+        with use_settings(RunSettings(one_agent_per_record=False)):
+            await workflow.run(
+                make_record(record_id=f"rec-{i}", window_start_s=60.0 + i, **VIOLATION))
 
     assert non.calls[0].context["active_controls"] == {"prb_percentage": 80}
 

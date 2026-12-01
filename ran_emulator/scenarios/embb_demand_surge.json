@@ -3,6 +3,114 @@
   "description": "Healthy cell; eMBB demand rises at step 30 for 120 s.",
   "seed": 1,
   "steps": 300,
-  "cells": {"bs2": {"scheduler": "round_robin", "tr": 12, "start_offset": 0}},
-  "events": [{"type": "demand_surge", "cell": "bs2", "slice": "eMBB", "factor": 1.2, "start_step": 30, "duration": 120}]
+  "warmup_steps": 1,
+  "cells": {
+    "bs2": {
+      "scheduler": "round_robin",
+      "tr": 12,
+      "start_offset": 0
+    }
+  },
+  "events": [
+    {
+      "type": "demand_surge",
+      "cell": "bs2",
+      "slice": "eMBB",
+      "factor": 1.2,
+      "start_step": 30,
+      "duration": 120
+    }
+  ],
+  "oracle": {
+    "faults": [
+      {
+        "cell": "bs2",
+        "slice": "eMBB",
+        "kpis": [
+          "queueing_delay"
+        ],
+        "cause": "demand_surge",
+        "from_step": 30,
+        "until_step": 150
+      }
+    ],
+    "agents": [
+      "near_rt_ric"
+    ],
+    "fixes": [
+      {
+        "tool": "adjust_qos_parameters",
+        "slice": "eMBB",
+        "param": "priority_level",
+        "max": 3.0
+      },
+      {
+        "tool": "adjust_power_control",
+        "param": "power_offset_db",
+        "min": 2.0
+      }
+    ],
+    "harmful": [
+      {
+        "tool": "adjust_prb_allocation",
+        "slice": "eMBB",
+        "param": "prb_percentage",
+        "max": 60.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "mcs_offset",
+        "max": -2.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "mcs_offset",
+        "min": 1.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "target_bler",
+        "max": 0.05
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "target_bler",
+        "min": 0.2
+      },
+      {
+        "tool": "optimize_scheduler",
+        "param": "scheduler",
+        "equals": "waterfilling"
+      },
+      {
+        "tool": "adjust_power_control",
+        "param": "power_offset_db",
+        "max": -1.0
+      },
+      {
+        "tool": "optimize_handover",
+        "param": "handover_margin_db",
+        "max": 0.0
+      }
+    ],
+    "notes": "Demand x1.2: even the largest recorded eMBB split (42 PRBs) is not enough; priority lets eMBB borrow idle PRBs.",
+    "calibration": {
+      "by": "scripts/calibrate_oracle.py",
+      "at": "2026-12-01",
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "horizon_steps": 8,
+      "resolve_within_steps": 3,
+      "stay_share": 0.8,
+      "worse_by": 0.1,
+      "min_slice_prb": 5
+    }
+  }
 }

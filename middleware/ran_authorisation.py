@@ -1,6 +1,9 @@
+import asyncio
+import contextlib
 import json
 import logging
 import os
+import time
 import uuid
 from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
@@ -14,6 +17,9 @@ from pydantic import BaseModel, Field, ValidationError, create_model
 
 from ric_tools.registry import PROTECTED_TOOLS, REASONING_FIELDS, RESOURCE_OF
 from src.core.llm import message_text
+from src.core.settings import setting
+from src.observability.logging import log_context
+from src.observability.timing import EXECUTION, GOVERNANCE, KNOWLEDGE, TOOL_CALL, span
 from src.schema.mongo_run_document import ActionEntry, AgentMessage, KnowledgeEntry
 from src.schema.near_rt_ric import (
     GovernanceResult,
@@ -28,7 +34,20 @@ logger = logging.getLogger(__name__)
 # at most ONE executed call per tool per invocation (no duplicate or
 # conflicting policies for the same record), and no resubmission of the same
 # parameters after an LLM review rejection.
+# A run may set its own cap (RunSettings.max_protected_calls), read per call.
 MAX_PROTECTED_CALLS = int(os.getenv("MAX_PROTECTED_CALLS_PER_INVOCATION", "20"))
+# Actions executed per invocation (RunSettings.max_executed_per_invocation): an
+# action's effect shows only on the next record, so after the limit the agent
+# stops and reports instead of stacking changes it cannot evaluate.
+MAX_EXECUTED = int(os.getenv("MAX_EXECUTED_PER_INVOCATION", "1"))
+
+
+def _ms(value: float | None) -> str:
+    return "-" if value is None else f"{value:.0f} ms"
+
+
+def _ms_since(t0: int) -> float:
+    return round((time.perf_counter_ns() - t0) / 1e6, 3)
 
 # The RIC agents choose and call the action tools themselves. Each tool in
 # PROTECTED_TOOLS (ric_tools/registry.py) is protected: the call is turned into a
@@ -58,6 +77,10 @@ class AuditSink:
     ) -> None:
         self.entries: list[dict[str, Any]] = []
         self.actions: list[ActionEntry] = []
+        # Protected calls of one invocation are gated one at a time, so the
+        # limits see the outcome of the previous call even when the model
+        # made several calls in one turn.
+        self.lock = asyncio.Lock()
         self.knowledge: list[KnowledgeEntry] = []
         self._on_action = on_action
         self._on_knowledge = on_knowledge
@@ -72,8 +95,13 @@ class AuditSink:
             # The results store must never decide whether an action runs.
             logger.exception("Could not persist audit item %s", tool_call_id)
 
+    def executed(self) -> int:
+        """Calls of this invocation that were executed on the RAN."""
+        return sum((e.get("execution") or {}).get("status") == "executed" for e in self.entries)
+
     def add_knowledge(
-        self, tool_call_id: str, tool: str, args: dict[str, Any], result: Any
+        self, tool_call_id: str, tool: str, args: dict[str, Any], result: Any,
+        ms: float | None = None,
     ) -> None:
         entry = KnowledgeEntry(
             tool_call_id=tool_call_id,
@@ -81,6 +109,7 @@ class AuditSink:
             tool=tool,
             args=args,
             result=str(result),
+            ms=ms,
         )
         self.knowledge.append(entry)
         self._emit(self._on_knowledge, entry, tool_call_id)
@@ -96,6 +125,7 @@ class AuditSink:
         decision: GovernanceResult,
         execution: RANToolResult,
         agent_message: AgentMessage | None = None,
+        timing: dict[str, float | None] | None = None,
     ) -> None:
         self.entries.append(
             {
@@ -120,6 +150,7 @@ class AuditSink:
                 "result": execution.result,
                 "message": execution.message,
             },
+            timing=timing,
         )
         self.actions.append(action)
         self._emit(self._on_action, action, tool_call_id)
@@ -221,31 +252,56 @@ class RANAuthorizationMiddleware(AgentMiddleware):
         # Read-only tools do not need action authorization; their results are
         # kept so the evidence the agent cites can be checked.
         if tool_name not in self.protected_tools:
-            response = await handler(request)
+            t0 = time.perf_counter_ns()
+            with span(KNOWLEDGE, tool_name, agent=self._agent(request)):
+                response = await handler(request)
             audit = RAN_AUDIT.get()
             if audit is not None:
                 content = response.content if isinstance(response, ToolMessage) else response
                 audit.add_knowledge(
-                    tool_call.get("id", ""), tool_name, tool_call.get("args") or {}, content
+                    tool_call.get("id", ""), tool_name, tool_call.get("args") or {}, content,
+                    ms=_ms_since(t0),
                 )
             return response
 
         # One traced span per protected call, whatever its outcome: a rejected
         # tool never runs, so it would otherwise leave no trace of its own.
         async def gate(_tool_call: dict[str, Any]) -> Any:
-            return await self._gate(request, handler)
+            audit = RAN_AUDIT.get()
+            async with audit.lock if audit is not None else contextlib.nullcontext():
+                with span(TOOL_CALL, tool_name, agent=self._agent(request)) as attrs, \
+                        log_context(tool=tool_name):
+                    response = await self._gate(request, handler, attrs)
+            return response
 
         return await RunnableLambda(gate).ainvoke(
             tool_call,
             config={"run_name": f"governance {tool_name}", "tags": ["governance"]},
         )
 
+    @staticmethod
+    def _agent(request) -> str | None:
+        return ((request.state or {}).get("agent_invocation") or {}).get("agent")
+
     async def _gate(
         self,
         request,
         handler: Callable[..., Awaitable[Any]],
+        span_attrs: dict[str, Any] | None = None,
     ):
-        """Authorize one protected tool call and execute it only if approved."""
+        """Authorize one protected tool call and execute it only if approved.
+
+        `span_attrs` (the tool_call span's attributes) receives the outcome;
+        each audit entry gets the call's timing: total, governance (with its
+        LLM review) and execution on the RAN, in ms.
+        """
+        t_call = time.perf_counter_ns()
+        timing: dict[str, float | None] = {"governance_ms": None, "execution_ms": None}
+        outcome = span_attrs if span_attrs is not None else {}
+
+        def timed() -> dict[str, float | None]:
+            return {"total_ms": _ms_since(t_call), **timing}
+
         tool_call = request.tool_call
         tool_name = tool_call["name"]
         tool_call_id = tool_call["id"]
@@ -273,10 +329,18 @@ class RANAuthorizationMiddleware(AgentMiddleware):
         invocation = state.get("agent_invocation") or {}
 
         limit_reason = None
-        if len(audit) >= MAX_PROTECTED_CALLS:
+        max_calls = setting("max_protected_calls", MAX_PROTECTED_CALLS)
+        max_executed = setting("max_executed_per_invocation", MAX_EXECUTED)
+        if len(audit) >= max_calls:
             limit_reason = (
-                f"[invocation_limit] at most {MAX_PROTECTED_CALLS} protected calls "
+                f"[invocation_limit] at most {max_calls} protected calls "
                 "per invocation; stop and report."
+            )
+        elif audit.executed() >= max_executed:
+            limit_reason = (
+                f"[invocation_limit] {audit.executed()} action(s) already executed in this "
+                f"invocation (at most {max_executed}). Their effect shows on the next record "
+                "of this slice; stop and report."
             )
         elif any(
             RESOURCE_OF.get((entry.get("execution") or {}).get("tool_name"))
@@ -307,7 +371,8 @@ class RANAuthorizationMiddleware(AgentMiddleware):
                 approved=False, reason=limit_reason, failed_stage="invocation_limit"
             )
             execution = self._tool_result(tool_name, arguments, "rejected", message=limit_reason)
-            audit.add(tool_call_id, submitted, None, decision, execution, agent_message)
+            self._record(audit, outcome, timed(), tool_call_id, submitted, None, decision,
+                         execution, agent_message)
             return ToolMessage(
                 content=json.dumps(
                     {"status": "rejected", "tool_name": tool_name, "reason": limit_reason}
@@ -332,7 +397,8 @@ class RANAuthorizationMiddleware(AgentMiddleware):
                 failed_stage="invalid_proposal",
             )
             execution = self._tool_result(tool_name, arguments, "rejected", message=reason)
-            audit.add(tool_call_id, submitted, None, decision, execution, agent_message)
+            self._record(audit, outcome, timed(), tool_call_id, submitted, None, decision,
+                         execution, agent_message)
 
             return ToolMessage(
                 content=json.dumps(
@@ -365,10 +431,13 @@ class RANAuthorizationMiddleware(AgentMiddleware):
                 update={"invocation_context": {"invocation": invocation}}
             )
 
-            decision = await self.trust_governance_agent.authorize(
-                proposal=proposal,
-            )
-            logger.info(
+            t_gov = time.perf_counter_ns()
+            with span(GOVERNANCE, tool_name):
+                decision = await self.trust_governance_agent.authorize(
+                    proposal=proposal,
+                )
+            timing["governance_ms"] = _ms_since(t_gov)
+            logger.debug(
                 "Governance decision: tool=%s approved=%s failed_stage=%s reason=%s checks_passed=%s",
                 proposal.tool_name,
                 decision.approved,
@@ -394,7 +463,8 @@ class RANAuthorizationMiddleware(AgentMiddleware):
                 "rejected",
                 message=decision.reason,
             )
-            audit.add(tool_call_id, submitted, proposal, decision, execution, agent_message)
+            self._record(audit, outcome, timed(), tool_call_id, submitted, proposal, decision,
+                         execution, agent_message)
 
             return ToolMessage(
                 content=json.dumps(
@@ -409,7 +479,12 @@ class RANAuthorizationMiddleware(AgentMiddleware):
 
         # The protected tool is called only after approval.
         try:
-            tool_response = await handler(request)
+            t_exec = time.perf_counter_ns()
+            try:
+                with span(EXECUTION, tool_name):
+                    tool_response = await handler(request)
+            finally:
+                timing["execution_ms"] = _ms_since(t_exec)
 
             raw_result = (
                 tool_response.content if isinstance(tool_response, ToolMessage) else tool_response
@@ -434,7 +509,8 @@ class RANAuthorizationMiddleware(AgentMiddleware):
                     "executed",
                     result=raw_result,
                 )
-            audit.add(tool_call_id, submitted, proposal, decision, execution, agent_message)
+            self._record(audit, outcome, timed(), tool_call_id, submitted, proposal, decision,
+                         execution, agent_message)
 
             return tool_response
 
@@ -445,7 +521,8 @@ class RANAuthorizationMiddleware(AgentMiddleware):
                 "error",
                 message=f"{type(exc).__name__}: {exc}",
             )
-            audit.add(tool_call_id, submitted, proposal, decision, execution, agent_message)
+            self._record(audit, outcome, timed(), tool_call_id, submitted, proposal, decision,
+                         execution, agent_message)
 
             return ToolMessage(
                 content=json.dumps(
@@ -459,6 +536,25 @@ class RANAuthorizationMiddleware(AgentMiddleware):
             )
 
     @staticmethod
+    def _record(audit: AuditSink, span_attrs: dict[str, Any], timing: dict[str, float | None],
+                tool_call_id: str, submitted: dict[str, Any],
+                proposal: RANActionProposal | None, decision: GovernanceResult,
+                execution: RANToolResult, agent_message: AgentMessage | None) -> None:
+        """Audit the call, and put its outcome on the tool_call span."""
+        span_attrs.update(approved=decision.approved, failed_stage=decision.failed_stage,
+                          execution=execution.status,
+                          forced=bool(agent_message and agent_message.forced))
+        logger.log(
+            logging.INFO if decision.approved else logging.WARNING,
+            "Call %s: %s%s, execution=%s, total=%.0f ms (governance=%s, execution=%s)%s",
+            execution.tool_name, "approved" if decision.approved else "rejected",
+            "" if decision.approved else f" at {decision.failed_stage}", execution.status,
+            timing["total_ms"] or 0, _ms(timing["governance_ms"]), _ms(timing["execution_ms"]),
+            " [forced]" if span_attrs["forced"] else "")
+        audit.add(tool_call_id, submitted, proposal, decision, execution, agent_message,
+                  timing=timing)
+
+    @staticmethod
     def _ai_message(response) -> AIMessage | None:
         if isinstance(response, AIMessage):
             return response
@@ -468,13 +564,23 @@ class RANAuthorizationMiddleware(AgentMiddleware):
         return None
 
     async def awrap_model_call(self, request, handler):
-        """Guarantee that a protected action tool call is produced."""
+        """Guarantee that a protected action tool call is produced; once the
+        invocation's executed-action limit is reached, end it instead."""
+        audit = RAN_AUDIT.get()
+        if (audit is not None and audit.executed()
+                >= setting("max_executed_per_invocation", MAX_EXECUTED)):
+            # A closing turn without tools: the model reports, the loop ends.
+            return await handler(request.override(tools=[], tool_choice=None))
         called = [
             call.get("name")
             for message in request.messages
             for call in (getattr(message, "tool_calls", None) or [])
         ]
         if any(name in self.protected_tools for name in called):
+            return await handler(request)
+        # A run may switch forcing off (RunSettings.forced_tool_calls): the
+        # model then decides alone whether to call a tool at all.
+        if not setting("forced_tool_calls", True):
             return await handler(request)
 
         # First step: let the model act freely (knowledge search or action).

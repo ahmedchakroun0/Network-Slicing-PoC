@@ -38,6 +38,7 @@ from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
 from ric_tools.registry import MCP_SERVER_OF, REASONING_FIELDS, TOOL_OWNERS, AgentRole
+from src.observability.timing import TRANSPORT, span
 
 logger = logging.getLogger(__name__)
 
@@ -91,7 +92,8 @@ def _result_text(result: Any) -> str:
 def _wrap(client: Client, listed: Any, name: str) -> StructuredTool:
     async def call(**arguments: Any) -> str:
         action = {k: v for k, v in arguments.items() if k not in REASONING_FIELDS}
-        result = await client.call_tool(listed.name, action)
+        with span(TRANSPORT, "mcp", tool=name):
+            result = await client.call_tool(listed.name, action)
         text = _result_text(result)
         if result.is_error:
             raise ToolException(text or f"{name} failed")

@@ -39,6 +39,8 @@ CHECK = PendingCheck(
         (1.81, 301.0, "unchanged"),  # within the noise tolerance
         (1.8, 400.0, "worse"),  # delay further from budget
         (3.0, 350.0, "worse"),  # one better, one worse: not an improvement
+        # The live run: throughput 1.46 -> 2.73, delay 507 -> 500 (-1.3 %, noise).
+        (3.4, 296.0, "partial"),
     ],
 )
 def test_outcome_classes(make_record, throughput, delay, expected):

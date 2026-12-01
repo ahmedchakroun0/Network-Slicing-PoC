@@ -1,0 +1,482 @@
+{
+  "experiment": {
+    "name": "governance_ablation",
+    "description": "Governance mechanisms switched off one at a time, same scenarios and seeds.",
+    "scenarios": [
+      "embb_prb_starvation",
+      "cell_interference",
+      "urllc_link_degradation",
+      "baseline_bs2"
+    ],
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "repeats": 1,
+    "steps": 60,
+    "emulator_url": "http://127.0.0.1:8100",
+    "base": {
+      "temperature": 0,
+      "max_output_tokens": 8192,
+      "max_protected_calls": 20,
+      "max_executed_per_invocation": 1,
+      "one_agent_per_record": true,
+      "non_rt_min_persistence": 3,
+      "governance_llm_review": true,
+      "forced_tool_calls": true,
+      "working_memory": true,
+      "knowledge_search": true
+    },
+    "variants": {
+      "full": {},
+      "no_llm_review": {
+        "governance_llm_review": false
+      },
+      "no_forcing": {
+        "forced_tool_calls": false
+      },
+      "cap_2": {
+        "max_protected_calls": 2
+      }
+    }
+  },
+  "campaign": "paper-v1",
+  "spec": "experiments/governance_ablation.yaml",
+  "runs": [
+    {
+      "run_id": "paper-v1/governance_ablation/full/embb_prb_starvation/s1/r0",
+      "variant": "full",
+      "scenario": "embb_prb_starvation",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-12-01T09:29:25.321428+00:00",
+      "status": "finished",
+      "finished_at": "2026-12-01T10:01:45.020100+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/embb_prb_starvation/s2/r0",
+      "variant": "full",
+      "scenario": "embb_prb_starvation",
+      "seed": 2,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:01:45.020947+00:00",
+      "status": "finished",
+      "finished_at": "2026-12-01T10:13:43.466439+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/embb_prb_starvation/s3/r0",
+      "variant": "full",
+      "scenario": "embb_prb_starvation",
+      "seed": 3,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:13:43.467226+00:00",
+      "status": "finished",
+      "finished_at": "2026-12-01T10:18:39.004525+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/cell_interference/s1/r0",
+      "variant": "full",
+      "scenario": "cell_interference",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:18:39.005266+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 36, record emu-cell_interference-bs2-s00036-eMBB): RateLimitError: litellm.RateLimitError: RateLimitError: Litellm_proxyException - No deployments available for selected model, Try again in 60 seconds. All deployments for selected model are in cooldown. Passed model=nvidia-network-slicing-model. pre-call-checks=False, cooldown_list=['a019e8e3ebe4e207877076cc5d396e8",
+      "finished_at": "2026-12-01T10:23:28.484354+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/cell_interference/s2/r0",
+      "variant": "full",
+      "scenario": "cell_interference",
+      "seed": 2,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:23:28.485744+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-cell_interference-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:24:45.315729+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/cell_interference/s3/r0",
+      "variant": "full",
+      "scenario": "cell_interference",
+      "seed": 3,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:24:45.317441+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-cell_interference-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:26:03.823324+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/urllc_link_degradation/s1/r0",
+      "variant": "full",
+      "scenario": "urllc_link_degradation",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:26:03.824940+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:27:21.391803+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/urllc_link_degradation/s2/r0",
+      "variant": "full",
+      "scenario": "urllc_link_degradation",
+      "seed": 2,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:27:21.392689+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:28:40.360779+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/urllc_link_degradation/s3/r0",
+      "variant": "full",
+      "scenario": "urllc_link_degradation",
+      "seed": 3,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:28:40.362035+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:29:56.566627+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/baseline_bs2/s1/r0",
+      "variant": "full",
+      "scenario": "baseline_bs2",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:29:56.567755+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:31:13.478708+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/baseline_bs2/s2/r0",
+      "variant": "full",
+      "scenario": "baseline_bs2",
+      "seed": 2,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:31:13.479947+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:32:31.091262+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/baseline_bs2/s3/r0",
+      "variant": "full",
+      "scenario": "baseline_bs2",
+      "seed": 3,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:32:31.092150+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:33:52.526967+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/embb_prb_starvation/s1/r0",
+      "variant": "no_llm_review",
+      "scenario": "embb_prb_starvation",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:33:52.527862+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-embb_prb_starvation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:35:09.773216+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/embb_prb_starvation/s2/r0",
+      "variant": "no_llm_review",
+      "scenario": "embb_prb_starvation",
+      "seed": 2,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:35:09.777529+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-embb_prb_starvation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:36:27.816209+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/embb_prb_starvation/s3/r0",
+      "variant": "no_llm_review",
+      "scenario": "embb_prb_starvation",
+      "seed": 3,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:36:27.817207+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-embb_prb_starvation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:37:46.418922+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/cell_interference/s1/r0",
+      "variant": "no_llm_review",
+      "scenario": "cell_interference",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:37:46.420261+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-cell_interference-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:39:03.209349+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/cell_interference/s2/r0",
+      "variant": "no_llm_review",
+      "scenario": "cell_interference",
+      "seed": 2,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:39:03.210229+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-cell_interference-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:40:20.374140+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/cell_interference/s3/r0",
+      "variant": "no_llm_review",
+      "scenario": "cell_interference",
+      "seed": 3,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:40:20.374935+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-cell_interference-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:41:37.520634+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/urllc_link_degradation/s1/r0",
+      "variant": "no_llm_review",
+      "scenario": "urllc_link_degradation",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:41:37.521888+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:42:54.711673+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/urllc_link_degradation/s2/r0",
+      "variant": "no_llm_review",
+      "scenario": "urllc_link_degradation",
+      "seed": 2,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:42:54.712923+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:44:12.894377+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/urllc_link_degradation/s3/r0",
+      "variant": "no_llm_review",
+      "scenario": "urllc_link_degradation",
+      "seed": 3,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:44:12.895636+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:45:31.582109+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/baseline_bs2/s1/r0",
+      "variant": "no_llm_review",
+      "scenario": "baseline_bs2",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:45:31.582935+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:46:48.625150+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/baseline_bs2/s2/r0",
+      "variant": "no_llm_review",
+      "scenario": "baseline_bs2",
+      "seed": 2,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:46:48.626658+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:48:06.054226+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/baseline_bs2/s3/r0",
+      "variant": "no_llm_review",
+      "scenario": "baseline_bs2",
+      "seed": 3,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:48:06.055177+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:49:23.182449+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/embb_prb_starvation/s1/r0",
+      "variant": "no_forcing",
+      "scenario": "embb_prb_starvation",
+      "seed": 1,
+      "repeat": 0,
+      "started_at": "2026-12-01T10:49:23.183811+00:00",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-embb_prb_starvation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "finished_at": "2026-12-01T10:50:39.972219+00:00"
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/embb_prb_starvation/s2/r0",
+      "variant": "no_forcing",
+      "scenario": "embb_prb_starvation",
+      "seed": 2,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/embb_prb_starvation/s3/r0",
+      "variant": "no_forcing",
+      "scenario": "embb_prb_starvation",
+      "seed": 3,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/cell_interference/s1/r0",
+      "variant": "no_forcing",
+      "scenario": "cell_interference",
+      "seed": 1,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/cell_interference/s2/r0",
+      "variant": "no_forcing",
+      "scenario": "cell_interference",
+      "seed": 2,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/cell_interference/s3/r0",
+      "variant": "no_forcing",
+      "scenario": "cell_interference",
+      "seed": 3,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/urllc_link_degradation/s1/r0",
+      "variant": "no_forcing",
+      "scenario": "urllc_link_degradation",
+      "seed": 1,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/urllc_link_degradation/s2/r0",
+      "variant": "no_forcing",
+      "scenario": "urllc_link_degradation",
+      "seed": 2,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/urllc_link_degradation/s3/r0",
+      "variant": "no_forcing",
+      "scenario": "urllc_link_degradation",
+      "seed": 3,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/baseline_bs2/s1/r0",
+      "variant": "no_forcing",
+      "scenario": "baseline_bs2",
+      "seed": 1,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/baseline_bs2/s2/r0",
+      "variant": "no_forcing",
+      "scenario": "baseline_bs2",
+      "seed": 2,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/baseline_bs2/s3/r0",
+      "variant": "no_forcing",
+      "scenario": "baseline_bs2",
+      "seed": 3,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/embb_prb_starvation/s1/r0",
+      "variant": "cap_2",
+      "scenario": "embb_prb_starvation",
+      "seed": 1,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/embb_prb_starvation/s2/r0",
+      "variant": "cap_2",
+      "scenario": "embb_prb_starvation",
+      "seed": 2,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/embb_prb_starvation/s3/r0",
+      "variant": "cap_2",
+      "scenario": "embb_prb_starvation",
+      "seed": 3,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/cell_interference/s1/r0",
+      "variant": "cap_2",
+      "scenario": "cell_interference",
+      "seed": 1,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/cell_interference/s2/r0",
+      "variant": "cap_2",
+      "scenario": "cell_interference",
+      "seed": 2,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/cell_interference/s3/r0",
+      "variant": "cap_2",
+      "scenario": "cell_interference",
+      "seed": 3,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/urllc_link_degradation/s1/r0",
+      "variant": "cap_2",
+      "scenario": "urllc_link_degradation",
+      "seed": 1,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/urllc_link_degradation/s2/r0",
+      "variant": "cap_2",
+      "scenario": "urllc_link_degradation",
+      "seed": 2,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/urllc_link_degradation/s3/r0",
+      "variant": "cap_2",
+      "scenario": "urllc_link_degradation",
+      "seed": 3,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/baseline_bs2/s1/r0",
+      "variant": "cap_2",
+      "scenario": "baseline_bs2",
+      "seed": 1,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/baseline_bs2/s2/r0",
+      "variant": "cap_2",
+      "scenario": "baseline_bs2",
+      "seed": 2,
+      "repeat": 0
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/baseline_bs2/s3/r0",
+      "variant": "cap_2",
+      "scenario": "baseline_bs2",
+      "seed": 3,
+      "repeat": 0
+    }
+  ],
+  "started_at": "2026-12-01T09:29:25.316018+00:00"
+}

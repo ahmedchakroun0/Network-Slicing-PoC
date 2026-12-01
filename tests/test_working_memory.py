@@ -180,8 +180,25 @@ async def test_controls_keep_the_last_executed_prb_values(memory, make_record):
         "prb_percentage": 50,
         "policy_min": 40,
         "policy_max": 70,
+        "scheduler": "waterfilling",
     }
-    assert await memory.controls("bs1", "URLLC") == {}
+    # The scheduler is cell-wide: in force on every slice of the cell.
+    assert await memory.controls("bs1", "URLLC") == {"scheduler": "waterfilling"}
+
+
+@pytest.mark.asyncio
+async def test_controls_include_qos_link_adaptation_and_power_as_applied(memory, make_record):
+    await memory.observe(make_record())
+    qos = _control_action("adjust_qos_parameters", {"priority_level": 3})
+    qos = qos.model_copy(update={"applied": {"current": {"priority_level": 3}}})
+    link = _control_action("adjust_link_adaptation", {"mcs_offset": -2})
+    link = link.model_copy(update={"applied": {"current": {"mcs_offset": -2, "target_bler": 0.1}}})
+    await memory.record_actions("bs1", [qos, link,
+                                        _control_action("adjust_power_control",
+                                                        {"power_offset_db": 4})])
+    assert await memory.controls("bs1", "eMBB") == {
+        "priority_level": 3, "mcs_offset": -2, "target_bler": 0.1, "power_offset_db": 4}
+    assert await memory.controls("bs1", "MTC") == {"power_offset_db": 4}
 
 
 @pytest.mark.asyncio

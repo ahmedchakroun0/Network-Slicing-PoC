@@ -50,6 +50,12 @@ class ActionEntry(BaseModel):
         "when the LLM review ran."
     )
     execution: dict[str, Any] = Field(description="status, result, message.")
+    timing: dict[str, float | None] | None = Field(
+        default=None,
+        description="ms: total_ms (the whole gate), governance_ms (all stages, LLM review "
+        "included; None when stopped before governance), execution_ms (the tool call on "
+        "the RAN; None when not executed).",
+    )
 
 
 class KnowledgeEntry(BaseModel):
@@ -60,6 +66,7 @@ class KnowledgeEntry(BaseModel):
     tool: str
     args: dict[str, Any] = Field(default_factory=dict)
     result: str
+    ms: float | None = Field(default=None, description="Duration of the lookup.")
 
 
 class AgentRun(BaseModel):
@@ -113,7 +120,7 @@ class RunDocument(BaseModel):
     id: str = Field(alias="_id")
     created_at: datetime
     finished_at: datetime | None = None
-    status: Literal["running", "finished", "stopped"] = "running"
+    status: Literal["running", "finished", "stopped", "interrupted"] = "running"
     stop_reason: str | None = Field(
         default=None, description="Why the run ended early (e.g. every model rate-limited)."
     )

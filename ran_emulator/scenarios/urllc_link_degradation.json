@@ -3,6 +3,96 @@
   "description": "Healthy cell; the URLLC UEs' link degrades from step 30 for 90 s and the link adaptation lags behind.",
   "seed": 1,
   "steps": 300,
-  "cells": {"bs2": {"scheduler": "round_robin", "tr": 12, "start_offset": 0}},
-  "events": [{"type": "link_degradation", "cell": "bs2", "slice": "URLLC", "db": 8, "start_step": 30, "duration": 90}]
+  "warmup_steps": 1,
+  "cells": {
+    "bs2": {
+      "scheduler": "round_robin",
+      "tr": 12,
+      "start_offset": 0
+    }
+  },
+  "events": [
+    {
+      "type": "link_degradation",
+      "cell": "bs2",
+      "slice": "URLLC",
+      "db": 8,
+      "start_step": 30,
+      "duration": 90
+    }
+  ],
+  "oracle": {
+    "faults": [
+      {
+        "cell": "bs2",
+        "slice": "URLLC",
+        "kpis": [
+          "queueing_delay"
+        ],
+        "cause": "link_degradation",
+        "from_step": 30,
+        "until_step": 120
+      }
+    ],
+    "agents": [
+      "near_rt_ric"
+    ],
+    "fixes": [
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "URLLC",
+        "param": "mcs_offset",
+        "max": -2.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "URLLC",
+        "param": "target_bler",
+        "max": 0.02
+      }
+    ],
+    "harmful": [
+      {
+        "tool": "adjust_prb_allocation",
+        "slice": "URLLC",
+        "param": "prb_percentage"
+      },
+      {
+        "tool": "update_slice_resource_policy",
+        "slice": "URLLC",
+        "param": "min_prb_ratio_pct",
+        "min": 30.0
+      },
+      {
+        "tool": "optimize_scheduler",
+        "param": "scheduler",
+        "equals": "waterfilling"
+      },
+      {
+        "tool": "adjust_power_control",
+        "param": "power_offset_db",
+        "max": -1.0
+      },
+      {
+        "tool": "optimize_handover",
+        "param": "handover_margin_db",
+        "max": 0.0
+      }
+    ],
+    "notes": "The outer loop lags an 8 dB SINR loss: HARQ retransmissions push URLLC delay over 10 ms.",
+    "calibration": {
+      "by": "scripts/calibrate_oracle.py",
+      "at": "2026-12-01",
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "horizon_steps": 8,
+      "resolve_within_steps": 3,
+      "stay_share": 0.8,
+      "worse_by": 0.1,
+      "min_slice_prb": 5
+    }
+  }
 }

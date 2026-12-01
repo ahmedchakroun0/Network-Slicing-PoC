@@ -89,7 +89,7 @@ class PendingCheck(BaseModel):
     kpis: dict[str, KPIAtAction] = Field(description="The violated KPIs when it was taken.")
 
 
-Outcome = Literal["resolved", "improved", "unchanged", "worse", "unknown"]
+Outcome = Literal["resolved", "improved", "partial", "unchanged", "worse", "unknown"]
 
 
 class ActionOutcome(BaseModel):

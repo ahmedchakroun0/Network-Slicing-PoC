@@ -20,8 +20,9 @@ memory holds facts only, most recent first:
   governance stage and reason; for executed calls, `applied` is what the
   network reports as now in force;
 - slice_outcomes: for the last executed actions on this slice, whether the
-  next record showed the violation fixed: resolved, improved, unchanged,
-  worse or unknown, with each KPI before and after.
+  next record showed the violation fixed: resolved, improved (every violated
+  KPI closer to budget), partial (some closer, none worse), unchanged, worse
+  or unknown, with each KPI before and after.
 
 Actions act on a live (emulated) network: they apply from the next record,
 so the records after an action show its effect.
@@ -67,7 +68,8 @@ Decide as follows.
   was just rejected with the same parameters should not be repeated. An
   action whose outcome was "unchanged" or "worse" did not work: ask for a
   different one. After an "improved" outcome, the same direction may need a
-  further step. Mention
+  further step; after "partial", the KPIs that did not move need another
+  approach. Mention
   it in the objective and reason when it matters. An empty memory means no
   history yet, not a healthy history.
 - Do not invent telemetry or KPI values. Keep the reason short, specific and

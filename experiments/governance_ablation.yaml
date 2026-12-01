@@ -1,0 +1,25 @@
+# What each governance mechanism contributes: the full gate against the gate
+# without its LLM review, without forced tool calls, and with a tight call cap.
+name: governance_ablation
+description: Governance mechanisms switched off one at a time, same scenarios and seeds.
+scenarios: [embb_prb_starvation, cell_interference, urllc_link_degradation, baseline_bs2]
+seeds: [1, 2, 3]
+repeats: 1
+steps: 60   # faults start at step 30 (interference, surge, URLLC): 30 faulty steps
+base:
+  # Pinned so the results do not depend on the .env of the machine that runs them.
+  temperature: 0
+  max_output_tokens: 8192
+  max_protected_calls: 20
+  max_executed_per_invocation: 1
+  one_agent_per_record: true
+  non_rt_min_persistence: 3
+  governance_llm_review: true
+  forced_tool_calls: true
+  working_memory: true
+  knowledge_search: true
+variants:
+  full: {}
+  no_llm_review: {governance_llm_review: false}
+  no_forcing: {forced_tool_calls: false}
+  cap_2: {max_protected_calls: 2}

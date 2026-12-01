@@ -9,10 +9,11 @@
 5. An argument the tool does not declare is rejected, not dropped (v3.3).
 """
 
+import asyncio
 import json
 
 import pytest
-from langchain_core.messages import ToolMessage
+from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tracers.context import collect_runs
 
 from agents.monitoring_agent import MonitoringAgent
@@ -23,6 +24,7 @@ from middleware.ran_authorisation import (
     AuditSink,
     RANAuthorizationMiddleware,
 )
+from src.core.settings import RunSettings, use_settings
 from src.schema.monitoring import AgentInvocation
 from src.schema.near_rt_ric import GovernanceResult, RANActionProposal
 
@@ -180,6 +182,10 @@ async def test_one_execution_per_resource_and_call_budget():
     }
     audit = AuditSink()
     token = RAN_AUDIT.set(audit)
+    # Several executed actions allowed, so the per-resource rule is what stops
+    # the repeats (the default of one would stop them first).
+    settings = use_settings(RunSettings(max_executed_per_invocation=5))
+    settings.__enter__()
     try:
         for i, (lo, hi) in enumerate([(5, 80), (60, 80), (60, 80)]):
             args = {
@@ -207,7 +213,90 @@ async def test_one_execution_per_resource_and_call_budget():
         assert audit.entries[-1]["governance"]["failed_stage"] == "invocation_limit"
         assert "protected calls" in audit.entries[-1]["governance"]["reason"]
     finally:
+        settings.__exit__(None, None, None)
         RAN_AUDIT.reset(token)
+
+
+def _prb_call(share, call_id):
+    return _Req("adjust_prb_allocation",
+                {"target": "bs2", "slice_id": "eMBB", "prb_percentage": share,
+                 "rationale": "throughput below budget", "expected_effect": "throughput up",
+                 "confidence": 0.6}, call_id, agent="near_rt_ric")
+
+
+@pytest.mark.asyncio
+async def test_one_executed_action_per_invocation_by_default():
+    mw = RANAuthorizationMiddleware(RANTrustGovernanceAgent(use_llm=False))
+    executed = []
+
+    async def handler(req):
+        executed.append(req.tool_call["name"])
+        return ToolMessage(content=json.dumps({"status": "success"}),
+                           tool_call_id=req.tool_call["id"])
+
+    audit = AuditSink()
+    token = RAN_AUDIT.set(audit)
+    try:
+        await mw.awrap_tool_call(_prb_call(60, "a"), handler)
+        await mw.awrap_tool_call(
+            _Req("optimize_scheduler", {"target": "bs2", "scheduler": "proportional_fair",
+                                        "rationale": "r", "expected_effect": "e",
+                                        "confidence": 0.5}, "b", agent="near_rt_ric"),
+            handler)
+        assert executed == ["adjust_prb_allocation"]
+        second = audit.entries[1]["governance"]
+        assert second["failed_stage"] == "invocation_limit"
+        assert "already executed" in second["reason"]
+    finally:
+        RAN_AUDIT.reset(token)
+
+
+@pytest.mark.asyncio
+async def test_parallel_calls_are_gated_one_at_a_time():
+    """Calls made in one model turn run concurrently: without serialising,
+    each would pass the limit before any had executed."""
+    mw = RANAuthorizationMiddleware(RANTrustGovernanceAgent(use_llm=False))
+    executed = []
+
+    async def handler(req):
+        await asyncio.sleep(0.01)
+        executed.append(req.tool_call["args"]["prb_percentage"])
+        return ToolMessage(content=json.dumps({"status": "success"}),
+                           tool_call_id=req.tool_call["id"])
+
+    audit = AuditSink()
+    token = RAN_AUDIT.set(audit)
+    try:
+        await asyncio.gather(*(mw.awrap_tool_call(_prb_call(s, f"c{s}"), handler)
+                               for s in (50, 60, 70)))
+        assert len(executed) == 1
+    finally:
+        RAN_AUDIT.reset(token)
+
+
+@pytest.mark.asyncio
+async def test_after_the_executed_limit_the_model_gets_a_closing_turn_without_tools():
+    mw = RANAuthorizationMiddleware(RANTrustGovernanceAgent(use_llm=False))
+    audit = AuditSink()
+    audit.entries.append({"execution": {"status": "executed", "tool_name": "x"}})
+    seen = {}
+
+    class _ModelReq:
+        messages, tools = [], ["a tool"]
+
+        def override(self, **kw):
+            seen.update(kw)
+            return self
+
+    async def handler(req):
+        return AIMessage(content="done")
+
+    token = RAN_AUDIT.set(audit)
+    try:
+        await mw.awrap_model_call(_ModelReq(), handler)
+    finally:
+        RAN_AUDIT.reset(token)
+    assert seen == {"tools": [], "tool_choice": None}
 
 
 @pytest.mark.asyncio

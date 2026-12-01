@@ -1,0 +1,14 @@
+{
+  "campaign": "paper-v1",
+  "created_at": "2026-12-01T09:28:13.574956+00:00",
+  "experiments": [
+    {
+      "name": "governance_ablation",
+      "spec": "experiments/governance_ablation.yaml",
+      "manifest": "governance_ablation/manifest.json",
+      "runs": 48,
+      "git_commit": "024bf6515a7b5a692445630d532959b540850bd5-dirty",
+      "updated_at": "2026-12-01T09:29:25.320647+00:00"
+    }
+  ]
+}

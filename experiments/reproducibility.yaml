@@ -1,0 +1,22 @@
+# Same configuration repeated: how much do the agents' decisions, the actions
+# and the network outcome vary from run to run (temperature 0 and higher)?
+name: reproducibility
+description: Five identical repeats per scenario, at temperature 0 and 0.7.
+scenarios: [embb_prb_starvation, cell_interference]
+seeds: [1]
+repeats: 5
+steps: 60   # cell_interference starts at step 30: a 30-step run never sees it
+base:
+  # Pinned so the results do not depend on the .env of the machine that runs them.
+  max_output_tokens: 8192
+  max_protected_calls: 20
+  max_executed_per_invocation: 1
+  one_agent_per_record: true
+  non_rt_min_persistence: 3
+  governance_llm_review: true
+  forced_tool_calls: true
+  working_memory: true
+  knowledge_search: true
+variants:
+  t0: {temperature: 0}
+  t07: {temperature: 0.7}

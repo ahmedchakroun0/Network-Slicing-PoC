@@ -1,0 +1,21 @@
+# Smoke test of the whole pipeline: one short run per scenario, default settings.
+name: smoke
+description: Pipeline check - a fault from step 0 and a healthy cell, 10 steps each.
+scenarios: [embb_prb_starvation, baseline_bs2]   # faults within 10 steps, and none
+seeds: [1]
+repeats: 1
+steps: 10
+base:
+  # Pinned so the results do not depend on the .env of the machine that runs them.
+  temperature: 0
+  max_output_tokens: 8192
+  max_protected_calls: 20
+  max_executed_per_invocation: 1
+  one_agent_per_record: true
+  non_rt_min_persistence: 3
+  governance_llm_review: true
+  forced_tool_calls: true
+  working_memory: true
+  knowledge_search: true
+variants:
+  default: {}

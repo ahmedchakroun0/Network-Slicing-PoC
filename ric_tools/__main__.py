@@ -11,6 +11,7 @@ import asyncio
 
 from ran_emulator.client import EmulatorClient
 from ric_tools.server import ROLE_OF_SERVER, build_server
+from src.observability.logging import configure_logging
 
 
 async def _serve(role: str, host: str, port: int, emulator_url: str) -> None:
@@ -28,6 +29,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--emulator-url", default="http://127.0.0.1:8100")
     args = parser.parse_args()
+    configure_logging(f"mcp_{args.role}", "INFO")
     asyncio.run(_serve(args.role, args.host, args.port, args.emulator_url))
 
 

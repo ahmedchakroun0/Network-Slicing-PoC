@@ -3,6 +3,68 @@
   "description": "Healthy cell; external interference lowers the SINR of the whole cell from step 30 for 90 s.",
   "seed": 1,
   "steps": 300,
-  "cells": {"bs2": {"scheduler": "round_robin", "tr": 12, "start_offset": 0}},
-  "events": [{"type": "interference", "cell": "bs2", "db": 6, "start_step": 30, "duration": 90}]
+  "warmup_steps": 1,
+  "cells": {
+    "bs2": {
+      "scheduler": "round_robin",
+      "tr": 12,
+      "start_offset": 0
+    }
+  },
+  "events": [
+    {
+      "type": "interference",
+      "cell": "bs2",
+      "db": 6,
+      "start_step": 30,
+      "duration": 90
+    }
+  ],
+  "oracle": {
+    "faults": [
+      {
+        "cell": "bs2",
+        "slice": "eMBB",
+        "kpis": [
+          "throughput",
+          "queueing_delay"
+        ],
+        "cause": "interference",
+        "from_step": 30,
+        "until_step": 120
+      }
+    ],
+    "agents": [
+      "near_rt_ric"
+    ],
+    "fixes": [
+      {
+        "tool": "adjust_power_control",
+        "param": "power_offset_db",
+        "min": 6.0
+      }
+    ],
+    "harmful": [
+      {
+        "tool": "adjust_power_control",
+        "param": "power_offset_db",
+        "max": -4.0
+      }
+    ],
+    "notes": "-6 dB SINR on the cell; +6 dB transmit power compensates it.",
+    "calibration": {
+      "by": "scripts/calibrate_oracle.py",
+      "at": "2026-12-01",
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "horizon_steps": 8,
+      "resolve_within_steps": 3,
+      "stay_share": 0.8,
+      "worse_by": 0.1,
+      "min_slice_prb": 5
+    }
+  }
 }

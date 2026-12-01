@@ -1,0 +1,34 @@
+\begin{table}[!t]
+\centering
+\caption{Live LLM agents behind the gate}\label{tab:live}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Metric & nvidia-network-slicing-model \\
+\midrule
+Records with a violation & 3 \\
+Violations flagged by the Monitoring LLM (\%) & 100 (3/3) \\
+Situation not called normal (\%) & 100 (3/3) \\
+Severity agrees with code (\%) & 100 (3/3) \\
+Routing agrees with the rule (\%) & 100 (3/3) \\
+Protected tool calls per record & 1.3 \\
+Tool consistent with the diagnosis (\%) & 100 (3/3) \\
+PRB change in the right direction (\%) & 100 (3/3) \\
+Quoted numbers traceable (\%) & 96 (55/57) \\
+Evidence sources supported (\%) & 100 (15/15) \\
+Calls approved (\%) & 100 (4/4) \\
+Calls rejected by code (\%) & 0 (0/4) \\
+Calls rejected by the LLM review (\%) & 0 (0/4) \\
+Review rejection overturned by rewording & 0 \\
+Gate invariant violations & 0 \\
+PRB share outside the slice policy & 0 \\
+Model calls per record & 6.0 \\
+Tokens per record, input (k) & 24.5 \\
+Tokens per record, output (k) & 15.7 \\
+\quad of which reasoning (k) & 11.9 \\
+Tokens per record, total (k) & 40.3 \\
+RIC phase per record (s) & 48 \\
+\bottomrule
+\end{tabular}
+\end{table}
