@@ -13,6 +13,7 @@ import src.repositories.mongo_repository as mongo_repo
 from ran_emulator.scenarios import Oracle
 from ran_emulator.traces import TraceBank
 from scripts.evaluate_run import collect, evaluate
+from scripts.metrics.agent_task import agent_task_metrics
 from scripts.metrics.calls import call_rows
 from scripts.metrics.decisions import decision_metrics
 from scripts.metrics.governance_cost import governance_metrics
@@ -127,6 +128,46 @@ def test_decision_quality_against_the_oracle():
     assert m["tool_choice_fix"]["count"] == 1 and m["tool_choice_harmful"]["count"] == 1
     assert m["first_proposed_is_fix"]["rate"] == 0.0         # it started with the scheduler
     assert m["action_precision"]["rate"] == 0.5 and m["harmful_executed"] == 0
+
+
+def _checked(no_op=False, quoted=2, untraced=0, sources=1, supported=1, cause="consistent",
+             sound=None):
+    """An action row's automatic checks (scripts/agent_checks.py) and review verdict."""
+    return {"no_op": no_op, "numbers_quoted": quoted, "numbers_untraced": untraced,
+            "evidence_sources": sources, "evidence_supported": supported, "tool_cause": cause,
+            "reasoning_sound": sound}
+
+
+def _fault(run_id="r", recovered=True, relapses=0, actions=1):
+    return {"run_id": run_id, "manifested": True, "self_recovers": False,
+            "recovered_by_action": recovered, "relapses": relapses, "actions_executed": actions}
+
+
+def test_agent_task_metrics():
+    calls = [_call(0, params={"prb_percentage": 50}, approved=False, executed=False,
+                   stage="llm_review"),
+             _call(0, params={"prb_percentage": 50}, approved=False, executed=False,
+                   stage="invocation_limit"),                   # the same call again
+             _call(0, params={"prb_percentage": 72}),
+             _call(1, params={"prb_percentage": 72})]           # next record: not a repeat
+    actions = [_checked(sound=False), _checked(untraced=1, sound=None),
+               _checked(cause="inconsistent", supported=0, sound=True), _checked(no_op=True)]
+    faults = [_fault("r", actions=2), _fault("s", relapses=1), _fault("t", recovered=False),
+              _fault("u")]
+    collaterals = [{"run_id": "u", "violation_steps_after_first_action": 3}]
+    m = agent_task_metrics(calls, actions, faults, collaterals)
+    # Recovered with no relapse and no harm to the other slices: only run r.
+    assert m["goal_achievement"]["count"] == 1 and m["goal_achievement"]["n"] == 4
+    reasoning = m["reasoning_quality"]
+    assert reasoning["numbers_traceable"]["count"] == 7 and reasoning["numbers_traceable"]["n"] == 8
+    assert reasoning["evidence_supported"]["rate"] == 0.75
+    assert reasoning["tool_consistent_with_diagnosis"]["rate"] == 0.75
+    assert reasoning["judged_sound_by_review"]["n"] == 2       # only the reviewed calls
+    efficiency = m["tool_call_efficiency"]
+    assert efficiency["proposals_per_executed_action"] == 2.0
+    assert efficiency["repeated_calls"]["count"] == 1
+    assert efficiency["no_op_calls"]["count"] == 1
+    assert efficiency["actions_to_recover_a_fault"]["mean"] == 4 / 3
 
 
 def test_governance_against_the_oracle():

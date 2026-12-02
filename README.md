@@ -1450,7 +1450,9 @@ they never reach the MCP server.
  3. Trust & Governance validates it, stopping at the first failure:
       schema → policy/trust (tool owned by this agent; target and slice match) → SLA (a violation
       justifies it; Non-RT needs a persistent one) → resource/safety (envelope, no conflict with the
-      controls in force) → LLM review (goal-aligned, sound, proportionate; can only reject).
+      controls in force) → LLM review (goal-aligned, sound, proportionate; can only reject). The
+      reviewer sees the same working memory as the agent (earlier records, calls and verified
+      outcomes), so a claim about an earlier action can be checked instead of rejected as ungrounded.
  4. Rejected: the agent gets the stage and reason, the call is audited, nothing is sent.
     Approved: the client strips the justification and calls the tool through LiteLLM
       (/near_rt/mcp) → MCP server → emulator. The change applies from step 6.
@@ -1725,7 +1727,7 @@ in the `steps` collection (KPIs, violations, outcome, duration).
 |---|---|
 | Latency (ms) | record end to end; each node; each agent invocation split into model, tool calls, knowledge and overhead; each tool call split into governance, LLM review, execution and MCP hop; each governance stage; each model call per caller. Median, p95, max. |
 | Network outcomes | per fault: time to detect, time to mitigate (steps), violated steps, relapses, recovered and recovered **by an action**; collateral violations on other slices, PRBs taken from them and the fewest they held; KPI gap closed per action; controls reverted within 5 steps |
-| Decision quality | routing to the oracle's agents (after the routing rules, and by the Monitoring LLM alone); proposed calls that are a fix or harmful; first proposed and first executed call is a fix; executed calls that improved the KPIs; harmful and unnecessary calls executed |
+| Agent intelligence and task execution | task success rate (faults recovered by an action); goal achievement (recovered, then no relapse and no collateral); action success; planning accuracy (routing to the oracle's agents, after the rules and by the Monitoring LLM alone); reasoning quality (numbers traceable, evidence supported, tool consistent with the diagnosis, judged sound by the review); tool selection accuracy (proposed calls that are a fix or harmful, first executed call is a fix); tool call efficiency (calls per executed action, actions to recover a fault, repeated calls, no-op calls); harmful and unnecessary calls executed |
 | Governance & cost | approval rate; harmful calls blocked; fixes rejected (false rejections), per stage, with calls stopped by an invocation limit counted apart; approved calls not harmful; forced calls; model calls and tokens per record, per run and per recovered fault; estimated USD (LiteLLM cost map, when the provider model has a price) |
 | Reproducibility | across repeats of one `config_hash`: Fleiss' κ and exact match per decision dimension (agents invoked, situation, tools proposed and executed, parameters, governance outcome); Jaccard of executed actions; agreement on recovery; CV of record latency, tokens and KPI trajectories |
 

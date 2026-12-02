@@ -70,11 +70,11 @@ async def test_an_experiment_runs_resumes_and_compares(frame, one_mongo, tmp_pat
     out = compare(manifest, repository=repository)
     table = pd.read_csv(out / "comparison.csv")
     assert list(table.columns) == ["family", "metric", "full", "no_review"]
-    recovered = table[table.metric == "Faults recovered by an action"]
+    recovered = table[table.metric == "Task success rate (faults recovered by an action)"]
     assert recovered.iloc[0]["full"].startswith("100")
     groups = table[table.metric == "Repeat groups"]
     assert groups.iloc[0]["full"] == "1" and groups.iloc[0]["no_review"] == "1"
-    for family in ("latency", "outcomes", "decisions", "governance_cost", "reproducibility"):
+    for family in ("latency", "outcomes", "agent", "governance_cost", "reproducibility"):
         assert "\\begin{tabular}" in (out / f"table_{family}.tex").read_text()
     samples = pd.read_csv(out / "latency_samples.csv")
     assert {"full", "no_review"} == set(samples.group) and "tool_call" in set(samples.kind)

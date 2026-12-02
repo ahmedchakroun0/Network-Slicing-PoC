@@ -46,6 +46,7 @@ from agents.monitoring_agent import MonitoringAgent
 from agents.ran_trust_governance import NON_RT_MIN_PERSISTENCE
 from scripts.agent_checks import annotate
 from scripts.metrics import common as _common
+from scripts.metrics.agent_task import agent_task_metrics
 from scripts.metrics.calls import applied_params, call_rows, oracle_of
 from scripts.metrics.decisions import decision_metrics
 from scripts.metrics.governance_cost import cost_metrics, governance_metrics
@@ -778,6 +779,7 @@ def collect(repository: MongoRepository, run_ids: list[str]) -> dict[str, Any]:
     metrics["latency_ms"] = latency_metrics(done)
     metrics["network_outcomes"] = outcome_metrics(faults, collaterals, calls)
     metrics["decision_quality"] = decision_metrics(done, calls, oracles)
+    metrics["agent_task"] = agent_task_metrics(calls, actions, faults, collaterals)
     metrics["governance_vs_oracle"] = governance_metrics(calls)
     metrics["cost"] = cost_metrics(runs, done, faults)
     metrics["reproducibility"] = reproducibility(runs, done, steps, calls, faults)

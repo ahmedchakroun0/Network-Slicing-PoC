@@ -242,3 +242,50 @@ def test_the_reviewer_sees_what_the_tool_does():
                   "near_rt_ric"), {"slice_id": "eMBB", "priority_level": 1})
     human = messages[1][1]
     assert "borrow the PRBs the cell's other slices leave idle" in human
+
+
+MEMORY = {"actions": [{"tool": "adjust_prb_allocation", "params": {"prb_percentage": 50},
+                       "status": "executed"}],
+          "slice_outcomes": [{"tool": "adjust_prb_allocation", "outcome": "improved",
+                              "before": {"throughput": 1.457}, "after": {"throughput": 2.868}}]}
+
+
+def test_the_reviewer_sees_the_agents_working_memory():
+    # Live run: the agent cited "throughput improved from 1.457 to 2.868"
+    # (its working memory) and the reviewer, without that memory, rejected it
+    # as not in the context.
+    from agents.ran_trust_governance import RANTrustGovernanceAgent as Gov
+
+    proposal = _proposal("adjust_prb_allocation", {"slice_id": "eMBB", "prb_percentage": 60},
+                         "near_rt_ric")
+    proposal.invocation_context["working_memory"] = MEMORY
+    system, human = (text for _, text in Gov._build_review_messages(
+        proposal, {"slice_id": "eMBB", "prb_percentage": 60}))
+    assert "<working_memory>" in human and "2.868" in human
+    assert "grounded when the working_memory" in system
+
+
+@pytest.mark.asyncio
+async def test_governance_gets_the_working_memory_the_agent_was_given():
+    from tests.test_v3_live_run_fixes import _prb_call
+
+    seen = []
+
+    class Spy(RANTrustGovernanceAgent):
+        async def authorize(self, proposal):
+            seen.append(proposal.invocation_context)
+            return await super().authorize(proposal)
+
+    async def handler(req):
+        return ToolMessage(content=json.dumps({"status": "success"}),
+                           tool_call_id=req.tool_call["id"])
+
+    request = _prb_call(60, "a")
+    request.state["working_memory"] = MEMORY
+    token = RAN_AUDIT.set(AuditSink())
+    try:
+        await RANAuthorizationMiddleware(Spy(use_llm=False)).awrap_tool_call(request, handler)
+    finally:
+        RAN_AUDIT.reset(token)
+    assert seen[0]["working_memory"] == MEMORY
+    assert seen[0]["invocation"]["agent"] == "near_rt_ric"

@@ -13,8 +13,8 @@ experiment/variant side by side, plus runs.csv listing every run):
 
     comparison.json         every metric of every group, plus reproducibility
     comparison.csv          the headline metrics, one row per metric, one column per group
-    table_<family>.tex      one LaTeX table per family (latency, outcomes,
-                            decisions, governance_cost, reproducibility)
+    table_<family>.tex      one LaTeX table per family (setup, latency, outcomes,
+                            agent, governance_cost, reproducibility)
     latency_samples.csv     every span (group, kind, name, agent, ms): latency CDFs
     kpi_series.csv          the KPI series of every run: KPI-over-time figures
     faults.csv              every oracle fault of every run
@@ -95,7 +95,22 @@ def _served(metrics: dict[str, Any]) -> str:
                      for name, n in sorted(served.items(), key=lambda kv: -kv[1]))
 
 
-# (family, label, getter: path in metrics or function, formatter)
+def _blank(_: Any) -> str:
+    """A heading row: the metrics under it carry the values."""
+    return ""
+
+
+# Table captions; a family's key names its file (table_<family>.tex).
+FAMILY_TITLES = {
+    "setup": "Setup",
+    "latency": "Latency",
+    "outcomes": "Network outcomes",
+    "agent": "Agent intelligence and task execution",
+    "governance_cost": "Governance and cost",
+    "reproducibility": "Reproducibility",
+}
+
+# (family, label, getter: path in metrics, function or None for a heading, formatter)
 HEADLINES: list[tuple[str, str, Any, Callable[[Any], str]]] = [
     ("setup", "Runs compared", lambda m: len(m.get("run_ids") or []), _num(0)),
     ("setup", "Models that answered (share of calls)", _served, str),
@@ -116,7 +131,6 @@ HEADLINES: list[tuple[str, str, Any, Callable[[Any], str]]] = [
     ("latency", "  execution on the RAN, median (ms)", "latency_ms.tool.all.execution.median",
      _num(0)),
     ("latency", "  MCP hop, median (ms)", "latency_ms.tool.all.transport_mcp.median", _num(1)),
-    ("outcomes", "Faults recovered by an action", "network_outcomes.recovered_by_action", _rate),
     ("outcomes", "Faults recovered (any cause)", "network_outcomes.recovered", _rate),
     ("outcomes", "Time to detect, median (steps)", "network_outcomes.time_to_detect_steps.median",
      _num(1)),
@@ -134,16 +148,42 @@ HEADLINES: list[tuple[str, str, Any, Callable[[Any], str]]] = [
     ("outcomes", "KPI gap closed per action, median", "network_outcomes.kpi_gain.all.median",
      _num(2)),
     ("outcomes", "Controls reverted within 5 steps", "network_outcomes.reversals.count", _num(0)),
-    ("decisions", "Routing to the right agent", "decision_quality.routing_accuracy", _rate),
-    ("decisions", "  by the Monitoring LLM alone", "decision_quality.routing_accuracy_llm_alone",
+    # Agent intelligence and task execution: task success, goal achievement,
+    # planning, reasoning, tool selection and tool call efficiency.
+    ("agent", "Task success rate (faults recovered by an action)",
+     "network_outcomes.recovered_by_action", _rate),
+    ("agent", "Goal achievement (SLA restored and held, no collateral)",
+     "agent_task.goal_achievement", _rate),
+    ("agent", "Action success (executed calls that improved the KPIs)",
+     "decision_quality.action_precision", _rate),
+    ("agent", "Planning accuracy (right agents invoked)", "decision_quality.routing_accuracy",
      _rate),
-    ("decisions", "Proposed calls that are a fix", "decision_quality.tool_choice_fix", _rate),
-    ("decisions", "Proposed calls that are harmful", "decision_quality.tool_choice_harmful", _rate),
-    ("decisions", "First executed call is a fix", "decision_quality.first_executed_is_fix", _rate),
-    ("decisions", "Executed calls that improved the KPIs", "decision_quality.action_precision",
+    ("agent", "  by the Monitoring LLM alone", "decision_quality.routing_accuracy_llm_alone",
      _rate),
-    ("decisions", "Harmful calls executed", "decision_quality.harmful_executed", _num(0)),
-    ("decisions", "Unnecessary calls executed", "decision_quality.unnecessary_executed", _num(0)),
+    ("agent", "Reasoning quality", None, _blank),
+    ("agent", "  numbers in the rationale traceable",
+     "agent_task.reasoning_quality.numbers_traceable", _rate),
+    ("agent", "  evidence sources supported", "agent_task.reasoning_quality.evidence_supported",
+     _rate),
+    ("agent", "  tool consistent with the diagnosis",
+     "agent_task.reasoning_quality.tool_consistent_with_diagnosis", _rate),
+    ("agent", "  judged sound by the governance review",
+     "agent_task.reasoning_quality.judged_sound_by_review", _rate),
+    ("agent", "Tool selection accuracy", None, _blank),
+    ("agent", "  proposed calls that are a fix", "decision_quality.tool_choice_fix", _rate),
+    ("agent", "  first executed call is a fix", "decision_quality.first_executed_is_fix", _rate),
+    ("agent", "  proposed calls that are harmful", "decision_quality.tool_choice_harmful", _rate),
+    ("agent", "Tool call efficiency", None, _blank),
+    ("agent", "  calls proposed per executed action",
+     "agent_task.tool_call_efficiency.proposals_per_executed_action", _num(1)),
+    ("agent", "  actions executed to recover a fault, mean",
+     "agent_task.tool_call_efficiency.actions_to_recover_a_fault.mean", _num(1)),
+    ("agent", "  repeated calls (same call again in one invocation)",
+     "agent_task.tool_call_efficiency.repeated_calls", _rate),
+    ("agent", "  no-op calls (value already in force)",
+     "agent_task.tool_call_efficiency.no_op_calls", _rate),
+    ("agent", "Harmful calls executed", "decision_quality.harmful_executed", _num(0)),
+    ("agent", "Unnecessary calls executed", "decision_quality.unnecessary_executed", _num(0)),
     ("governance_cost", "Calls approved", "governance.approved", _rate),
     ("governance_cost", "Harmful calls blocked", "governance_vs_oracle.harmful_blocked", _rate),
     ("governance_cost", "Fixes rejected (false rejections)",
@@ -182,7 +222,8 @@ def headline_rows(results: dict[str, dict[str, Any]]) -> list[dict[str, str]]:
     for family, label, getter, fmt in HEADLINES:
         row = {"family": family, "metric": label}
         for group, metrics in results.items():
-            value = getter(metrics) if callable(getter) else _get(metrics, getter)
+            value = (None if getter is None else
+                     getter(metrics) if callable(getter) else _get(metrics, getter))
             row[group] = fmt(value)
         rows.append(row)
     return rows
@@ -193,7 +234,8 @@ def latex(rows: list[dict[str, str]], groups: list[str], family: str, experiment
     body = "\n".join(
         " & ".join([r["metric"].replace("  ", "\\quad "), *(r[g] for g in groups)]) + r" \\"
         for r in rows if r["family"] == family)
-    caption = f"{family.replace('_', ' ').capitalize()}: {experiment.replace('_', ' ')}"
+    title = FAMILY_TITLES.get(family, family.replace("_", " ").capitalize())
+    caption = f"{title}: {experiment.replace('_', ' ')}"
     return "\n".join([
         r"\begin{table}[t]", r"\centering", f"\\caption{{{caption}}}",
         f"\\label{{tab:{experiment}-{family}}}",
@@ -332,7 +374,7 @@ def main() -> None:
         out = compare_campaign(args.campaign, by=args.by)
     else:
         out = compare(args.manifest, by=args.by, out=args.out)
-    print(pd.read_csv(out / "comparison.csv").to_string(index=False))
+    print(pd.read_csv(out / "comparison.csv", keep_default_na=False).to_string(index=False))
     excluded = json.loads((out / "comparison.json").read_text(encoding="utf-8"))["excluded"]
     if excluded:
         print(f"\n{len(excluded)} run(s) left out (not finished):")

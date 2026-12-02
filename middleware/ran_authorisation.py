@@ -426,9 +426,14 @@ class RANAuthorizationMiddleware(AgentMiddleware):
             # The proposal is exactly what the RIC agent submitted, except
             # `invocation_context`, which is supplied by the system and never
             # trusted from the RIC agent. Governance gets the proposal and
-            # that context only: no agent state, messages or raw telemetry.
+            # that context only: the invocation and the working memory the
+            # agent was given (deterministic facts from Redis, no model
+            # text), never the agent's messages or raw telemetry.
             proposal = submitted_proposal.model_copy(
-                update={"invocation_context": {"invocation": invocation}}
+                update={"invocation_context": {
+                    "invocation": invocation,
+                    "working_memory": state.get("working_memory") or {},
+                }}
             )
 
             t_gov = time.perf_counter_ns()

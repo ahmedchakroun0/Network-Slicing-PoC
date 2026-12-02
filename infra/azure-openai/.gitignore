@@ -1,0 +1,6 @@
+# State holds the API key in clear text.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
