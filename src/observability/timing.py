@@ -129,3 +129,21 @@ class OpenSpan:
         self.sink.add(Span(self.id, self.parent, self.kind, self.name, self.started_at,
                            (time.perf_counter_ns() - self.t0) / 1e6, self.attrs,
                            self.t0 / 1e6))
+
+
+def export(sink: SpanSink) -> list[dict[str, Any]]:
+    """The sink's spans as JSON, for a service to return to its caller."""
+    return [{**s, "start": s["start"].isoformat()} for s in sink.as_dicts()]
+
+
+def graft(spans: list[dict[str, Any]] | None) -> None:
+    """Add the spans a service returned (export) to the current record, under
+    the current span, with ids of this record."""
+    sink = _SINK.get()
+    if sink is None or not spans:
+        return
+    ids = {s["id"]: sink.next_id() for s in spans}
+    parent = _PARENT.get()
+    for s in spans:
+        sink.add(Span(ids[s["id"]], ids.get(s["parent"], parent), s["kind"], s["name"],
+                      datetime.fromisoformat(s["start"]), s["ms"], s["attrs"], s["t0_ms"]))

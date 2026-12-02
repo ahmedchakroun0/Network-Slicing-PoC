@@ -36,9 +36,9 @@ class RunSettings(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    # How the agents reach each other. Only in-process on this branch; the A2A
-    # transport (feat/a2a-protocol) adds "a2a".
-    transport: Literal["inprocess"] = "inprocess"
+    # How the agents reach each other: all in this process, or each one its own
+    # service (a2a_agents/), which receives these settings with every call.
+    transport: Literal["inprocess", "a2a"] = "inprocess"
 
     # Governance
     governance_llm_review: bool = Field(

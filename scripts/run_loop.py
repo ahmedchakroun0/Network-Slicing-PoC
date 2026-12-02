@@ -27,6 +27,7 @@ import os
 import subprocess
 import sys
 import uuid
+from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -41,17 +42,21 @@ from langchain_core.globals import set_debug
 from mcp import Client
 
 import ric_tools.knowledge
+from a2a_agents import settings as a2a_settings
+from a2a_agents.cards import MONITORING_SKILL
+from a2a_agents.client import A2ACallError, A2AJsonClient
+from a2a_agents.monitoring import RemoteMonitoring
+from a2a_agents.ric import build_ric_agent
 from agents.monitoring_agent import MonitoringAgent
-from agents.near_rt_ric_agent import NearRTRICAgent
-from agents.non_rt_ric_agent import NonRTRICAgent
 from agents.ran_trust_governance import RANTrustGovernanceAgent
+from agents.record_runner import SUMMARY_KEY, process_record
 from agents.record_workflow import RecordWorkflow
 from ran_emulator.client import EmulatorClient
 from ran_emulator.scenarios import load_scenario
 from ric_tools.client import role_tools
 from ric_tools.registry import AgentRole
 from scripts.evaluate_run import evaluate
-from src.core.llm import PROVIDER_GUARD, ModelProviderStopped, create_llm
+from src.core.llm import PROVIDER_GUARD, create_llm
 from src.core.settings import RunSettings, load_settings, use_settings
 from src.memory.working_memory import RedisWorkingMemory
 from src.observability.logging import configure_logging, log_context
@@ -81,6 +86,8 @@ class RunConfig:
     experiment: str | None = None
     variant: str | None = None
     repeat: int | None = None
+    # settings.transport == "a2a": the Monitoring agent's base URL (its card).
+    monitoring_url: str = field(default_factory=a2a_settings.monitoring_url)
 
 
 def _git_commit() -> str | None:
@@ -125,6 +132,8 @@ def _run_config(config: RunConfig, emulator_state: dict[str, Any]) -> dict[str, 
         "seed": seed,
         "steps": config.steps,
         "emulator_url": config.emulator_url,
+        **({"monitoring_url": config.monitoring_url}
+           if config.settings.transport == "a2a" else {}),
         "experiment": config.experiment,
         "variant": config.variant,
         "repeat": config.repeat,
@@ -152,17 +161,20 @@ async def run_loop(
     *,
     emulator: EmulatorClient | None = None,
     mcp_clients: dict[AgentRole, Client] | None = None,
+    monitoring: RemoteMonitoring | None = None,
 ) -> None:
     """Run `config.steps` emulator steps through the agents, under the run's
     settings (every component reads them at call time).
 
-    `emulator` and `mcp_clients` are for tests (in-process emulator and MCP
-    servers); by default the runner connects to the emulator at
-    config.emulator_url and to the MCP servers through LiteLLM."""
+    `emulator`, `mcp_clients` and `monitoring` are for tests (in-process
+    emulator, MCP servers and Monitoring service); by default the runner
+    connects to the emulator at config.emulator_url, to the MCP servers through
+    LiteLLM (in process) or to the Monitoring agent at config.monitoring_url (a2a)."""
     with use_settings(config.settings), log_context(
             run_id=config.run_id, experiment=config.experiment, variant=config.variant,
             scenario=config.scenario):
-        await _run(config, emulator=emulator, mcp_clients=mcp_clients)
+        await _run(config, emulator=emulator, mcp_clients=mcp_clients,
+                   monitoring=monitoring)
 
 
 async def _run(
@@ -170,8 +182,12 @@ async def _run(
     *,
     emulator: EmulatorClient | None,
     mcp_clients: dict[AgentRole, Client] | None,
+    monitoring: RemoteMonitoring | None,
 ) -> None:
     settings = config.settings
+    if settings.transport == "a2a" and config.knowledge_file != DEFAULT_KNOWLEDGE_FILE:
+        raise ValueError("--knowledge-file is not sent to the agent services: "
+                         "use the default file with transport=a2a")
     _use_knowledge_file(config.knowledge_file)
 
     # Without working memory there is no persistence, history or verification.
@@ -199,41 +215,11 @@ async def _run(
                 emulator = await stack.enter_async_context(EmulatorClient(config.emulator_url))
             emulator_state = await emulator.reset(config.scenario, config.seed)
 
-            # The action tools of each role, from its MCP server; the sessions
-            # stay open for the whole run.
-            tools_of = {
-                role: await stack.enter_async_context(
-                    role_tools(role, client=(mcp_clients or {}).get(role))
-                )
-                for role in ("near_rt_ric", "non_rt_ric")
-            }
-
-            governance_agent = RANTrustGovernanceAgent(
-                use_llm=settings.governance_llm_review,
-                llm_timeout_s=settings.governance_llm_timeout_s)
-            ric_agents = {
-                role: cls(
-                    trust_governance_agent=governance_agent,
-                    memory=memory,
-                    mongo_repository=mongo_repository,
-                    run_id=config.run_id,
-                    action_tools=tools_of[role],
-                )
-                for role, cls in (("near_rt_ric", NearRTRICAgent), ("non_rt_ric", NonRTRICAgent))
-            }
-            monitoring_agent = MonitoringAgent(
-                llm=create_llm(),
-                memory=memory,
-                mongo_repository=mongo_repository,
-                run_id=config.run_id,
-                sub_agents={role: agent.invoke for role, agent in ric_agents.items()},
-            )
-            workflow = RecordWorkflow(
-                monitoring=monitoring_agent,
-                memory=memory,
-                mongo_repository=mongo_repository,
-                run_id=config.run_id,
-            )
+            if settings.transport == "a2a":
+                observe = await _remote_observer(stack, config, summary, monitoring)
+            else:
+                observe = await _local_observer(stack, config, summary, memory,
+                                                mongo_repository, mcp_clients)
 
             mongo_repository.start_run(
                 run_id=config.run_id, config=_run_config(config, emulator_state), summary=summary
@@ -259,15 +245,9 @@ async def _run(
                                            counters={"steps": 1, "warmup_steps": 1})
                     continue
                 summary["rows_selected"] += len(records)
-                mongo_repository.count(
-                    run_id=config.run_id, counters={"steps": 1, "rows_selected": len(records)}
-                )
-                for record in records:
-                    stopped = await _process_record(
-                        workflow, mongo_repository, config, summary, record, step
-                    )
-                    if stopped is not None:
-                        break
+                mongo_repository.count(run_id=config.run_id,
+                                       counters={"steps": 1, "rows_selected": len(records)})
+                stopped = await observe(step, records)
                 if stopped is not None:
                     break
             completed = True
@@ -303,6 +283,90 @@ async def _run(
     )
 
 
+Observer = Callable[[int, list[TelemetryRecord]], Awaitable[str | None]]
+
+
+async def _local_observer(
+    stack: AsyncExitStack,
+    config: RunConfig,
+    summary: dict[str, Any],
+    memory: RedisWorkingMemory,
+    mongo_repository: MongoRepository,
+    mcp_clients: dict[AgentRole, Client] | None,
+) -> Observer:
+    """All agents in this process; the RIC agents' tools from their MCP servers."""
+    # The sessions stay open for the whole run.
+    tools_of = {
+        role: await stack.enter_async_context(
+            role_tools(role, client=(mcp_clients or {}).get(role)))
+        for role in ("near_rt_ric", "non_rt_ric")
+    }
+    settings = config.settings
+    governance_agent = RANTrustGovernanceAgent(
+        use_llm=settings.governance_llm_review,
+        llm_timeout_s=settings.governance_llm_timeout_s)
+    ric_agents = {
+        role: build_ric_agent(role, governance=governance_agent, memory=memory,
+                              mongo_repository=mongo_repository, run_id=config.run_id,
+                              action_tools=tools_of[role])
+        for role in ("near_rt_ric", "non_rt_ric")
+    }
+    monitoring_agent = MonitoringAgent(
+        llm=create_llm(),
+        memory=memory,
+        mongo_repository=mongo_repository,
+        run_id=config.run_id,
+        sub_agents={role: agent.invoke for role, agent in ric_agents.items()},
+    )
+    workflow = RecordWorkflow(
+        monitoring=monitoring_agent,
+        memory=memory,
+        mongo_repository=mongo_repository,
+        run_id=config.run_id,
+    )
+
+    async def observe(step: int, records: list[TelemetryRecord]) -> str | None:
+        for record in records:
+            stopped = await _process_record(workflow, mongo_repository, config,
+                                            summary, record, step)
+            if stopped is not None:
+                return stopped
+        return None
+
+    return observe
+
+
+async def _remote_observer(
+    stack: AsyncExitStack,
+    config: RunConfig,
+    summary: dict[str, Any],
+    monitoring: RemoteMonitoring | None,
+) -> Observer:
+    """Every agent is its own service: send each step to the Monitoring agent
+    (A2A), which invokes the RIC agents (A2A), which consult governance."""
+    if monitoring is None:
+        client = A2AJsonClient(config.monitoring_url, token=a2a_settings.token("monitoring"),
+                               timeout_s=a2a_settings.monitoring_timeout_s())
+        stack.push_async_callback(client.aclose)
+        if MONITORING_SKILL not in await client.skill_ids():
+            raise RuntimeError(f"the agent at {config.monitoring_url} does not declare "
+                               f"the skill {MONITORING_SKILL}")
+        monitoring = RemoteMonitoring(client)
+
+    async def observe(step: int, records: list[TelemetryRecord]) -> str | None:
+        try:
+            response = await monitoring.observe(config.run_id, step, records)
+        except A2ACallError as exc:
+            # Fail closed: without the Monitoring agent the loop cannot go on.
+            logger.error("Step %d: the Monitoring agent is unavailable: %s", step, exc)
+            return f"the Monitoring agent is unavailable (step {step}): {exc}"
+        for result in response["results"]:
+            summary[SUMMARY_KEY[result["status"]]] += 1
+        return response.get("stopped")
+
+    return observe
+
+
 async def _process_record(
     workflow: RecordWorkflow,
     mongo_repository: MongoRepository,
@@ -311,61 +375,11 @@ async def _process_record(
     record: TelemetryRecord,
     step: int,
 ) -> str | None:
-    """Run one record through the workflow. Returns why the run must stop
-    (every model of the fallback chain is rate-limited), else None."""
-    record_key = record.record_id
-    try:
-        PROVIDER_GUARD.take_usage()
-        # seq = emulator step: the verification of earlier actions uses it.
-        state = await workflow.run(record, seq=step)
-        # The agents and governance absorb model errors (fail closed): a
-        # record that hit the stopped provider is failed, not done.
-        if PROVIDER_GUARD.stopped is not None:
-            raise ModelProviderStopped(PROVIDER_GUARD.stopped)
-
-        if state["outcome"] == "skipped":
-            summary["rows_without_violation"] += 1
-            return None
-        decision = state["decision"]
-        summary["rows_processed"] += 1
-        mongo_repository.set_llm_usage(
-            run_id=config.run_id, record_id=record_key, usage=PROVIDER_GUARD.take_usage()
-        )
-        logger.info(
-            "Step %d (%s): situation=%s action_required=%s agents=%s",
-            step,
-            record_key,
-            decision.situation,
-            decision.action_required,
-            {
-                agent: getattr(result, "status", None)
-                for agent, result in state["agent_results"].items()
-            },
-        )
-        return None
-
-    except Exception as exc:
-        logger.exception("Step %d (%s) failed", step, record_key)
-        summary["rows_failed"] += 1
-        mongo_repository.fail_record(
-            run_id=config.run_id,
-            record_id=record_key,
-            seq=step,
-            telemetry=record.model_dump(mode="json"),
-            error={"type": type(exc).__name__, "message": str(exc)},
-        )
-        mongo_repository.count(run_id=config.run_id, counters={"rows_failed": 1})
-        if PROVIDER_GUARD.stopped is not None:
-            mongo_repository.set_llm_usage(
-                run_id=config.run_id, record_id=record_key, usage=PROVIDER_GUARD.take_usage()
-            )
-            stopped = (
-                f"Every model of the fallback chain is rate-limited "
-                f"(step {step}, record {record_key}): {PROVIDER_GUARD.stopped}"
-            )
-            logger.error("Run %s stopped. %s", config.run_id, stopped)
-            return stopped
-        return None
+    """Run one record through the workflow (in process). Returns why the run
+    must stop (every model of the fallback chain is rate-limited), else None."""
+    outcome = await process_record(workflow, mongo_repository, config.run_id, record, step)
+    summary[SUMMARY_KEY[outcome.status]] += 1
+    return outcome.stopped
 
 
 # --------------------------------------------------------------------------
@@ -426,6 +440,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--debug", action="store_true", help="Enable verbose LangChain tracing (set_debug)."
     )
+    parser.add_argument("--agents", choices=["inprocess", "a2a"], default=None,
+                        help="Same as --set transport=... . inprocess: all agents in this process. a2a: each agent is its own "
+                             "service (start them with scripts/start_stack.sh --a2a).")
+    parser.add_argument("--monitoring-url", default=a2a_settings.monitoring_url(),
+                        help="Monitoring agent base URL (its card), for --agents a2a; "
+                             "MONITORING_URL by default.")
     return parser
 
 
@@ -442,7 +462,10 @@ def parse_args() -> tuple[RunConfig, bool]:
         emulator_url=args.emulator_url,
         knowledge_file=args.knowledge_file,
         results_dir=args.results_dir,
-        settings=load_settings(args.config, args.overrides),
+        monitoring_url=args.monitoring_url,
+        settings=load_settings(
+            args.config,
+            args.overrides + ([f"transport={args.agents}"] if args.agents else [])),
     ), args.force
 
 
