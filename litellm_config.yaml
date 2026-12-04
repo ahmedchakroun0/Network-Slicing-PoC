@@ -33,6 +33,23 @@ model_list:
       api_base: os.environ/CLOUDFLARE_API_BASE
       api_key: os.environ/CLOUDFLARE_API_KEY
 
+  # Azure Foundry (infra/azure-openai): open-weight models, kept distinct so the
+  # review does not judge reasoning written by the same model: gpt-oss-120b for
+  # the agents, Llama 3.3 70B for the governance review. Both are reached
+  # through the account's OpenAI-compatible endpoint with AZURE_API_BASE and
+  # AZURE_API_KEY. Set MODEL_NAME=azure-network-slicing-model and
+  # GOVERNANCE_REVIEW_MODEL=azure-reviewer-model.
+  - model_name: azure-network-slicing-model
+    litellm_params:
+      model: openai/gpt-oss-120b
+      api_base: os.environ/AZURE_API_BASE
+      api_key: os.environ/AZURE_API_KEY
+  - model_name: azure-reviewer-model
+    litellm_params:
+      model: openai/Llama-3.3-70B-Instruct
+      api_base: os.environ/AZURE_API_BASE
+      api_key: os.environ/AZURE_API_KEY
+
 # MCP gateway: the RIC action tools (ric_tools/server.py, one server per role).
 # The agents connect to {LITELLM_API_BASE}/<server>/mcp with the LiteLLM key,
 # list the tools and call them only after governance approved the call

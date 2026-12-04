@@ -1,10 +1,9 @@
-"""Regression tests for the v2 fixes (role binding, Non-RT persistence gate,
-knowledge-base path, persistence in the Monitoring
-input)."""
+"""Regression tests for the v2 fixes (role binding, knowledge-base path,
+persistence in the Monitoring input)."""
 
 import pytest
 
-from agents.ran_trust_governance import NON_RT_MIN_PERSISTENCE, RANTrustGovernanceAgent
+from agents.ran_trust_governance import RANTrustGovernanceAgent
 from ric_tools import knowledge
 from src.schema.near_rt_ric import RANActionProposal
 
@@ -58,24 +57,23 @@ async def test_role_binding_rejects_unknown_agent():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "persistence,approved",
-    [
-        (None, False),
-        ({"latency": NON_RT_MIN_PERSISTENCE - 1}, False),
-        ({"latency": NON_RT_MIN_PERSISTENCE}, True),
-        ({"latency": 1, "jitter": 9}, False),  # only VIOLATED KPIs count
-    ],
-)
-async def test_non_rt_persistence_gate(persistence, approved):
+async def test_non_rt_policy_approved_on_an_active_violation():
+    # The persistence gate was removed: a Non-RT policy action passes the
+    # deterministic stages whenever there is an active SLA violation, with no
+    # minimum number of consecutive records.
     gov = RANTrustGovernanceAgent(use_llm=False)
-    ctx = dict(CTX)
-    if persistence is not None:
-        ctx["persistence"] = persistence
+    d = await gov.authorize(
+        _proposal("update_slice_resource_policy", POLICY, "non_rt_ric", dict(CTX))
+    )
+    assert d.approved is True
+
+
+@pytest.mark.asyncio
+async def test_non_rt_policy_rejected_without_a_violation():
+    gov = RANTrustGovernanceAgent(use_llm=False)
+    ctx = {**CTX, "sla_analysis": {"violations": []}}
     d = await gov.authorize(_proposal("update_slice_resource_policy", POLICY, "non_rt_ric", ctx))
-    assert d.approved is approved
-    if not approved:
-        assert d.failed_stage == "sla"
+    assert d.approved is False and d.failed_stage == "sla"
 
 
 @pytest.mark.asyncio

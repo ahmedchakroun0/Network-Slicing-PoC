@@ -11,9 +11,9 @@ overrode it):
   llm_flags_violation    the LLM asked for action and selected an agent
   llm_situation_ok       the LLM did not call a violated record "normal"
   llm_severity_agrees    the LLM severity equals the computed severity
-  llm_routing_agrees     the LLM's agents equal the routing rule: Near-RT on
-                         every violation, plus Non-RT from the persistence
-                         threshold on
+  llm_routing_agrees     the LLM selected a RIC agent exactly when there is a
+                         violation, and only valid ones (either RIC agent is
+                         acceptable for any violation)
   objective_names_kpis   every objective names every violated KPI
   monitoring_numbers_*   numbers quoted in the decision traceable to context
 
@@ -45,7 +45,6 @@ from typing import Any
 
 import agents.ran_trust_governance as governance
 from agents.monitoring_agent import MonitoringAgent
-from agents.ran_trust_governance import NON_RT_MIN_PERSISTENCE
 from ric_tools.controls import RANControls
 from ric_tools.knowledge import search_ran_knowledge
 from ric_tools.registry import ARG_MODELS, REASONING_FIELDS, TOOL_SPECS
@@ -200,7 +199,7 @@ def _numeric_values(data: Any) -> list[float]:
 
 
 def _constants() -> list[float]:
-    values = [float(NON_RT_MIN_PERSISTENCE), PRB_LIMITED_UTILISATION]
+    values = [PRB_LIMITED_UTILISATION]
     for name in dir(governance):
         if name.endswith(("_RANGE", "_RANGE_PCT", "_RANGE_MS", "_RANGE_DB", "_RANGE_MBPS")):
             values += _numeric_values(getattr(governance, name))
@@ -341,11 +340,11 @@ def _mentions(text: str, kpi: str) -> bool:
     return any(word in lowered for word in KPI_WORDS.get(kpi, (kpi,)))
 
 
-def expected_agents(violations: list[str], persistence: dict[str, int]) -> set[str]:
-    if not violations:
-        return set()
-    observed = max((persistence.get(kpi, 0) for kpi in violations), default=0)
-    return {"near_rt_ric", "non_rt_ric"} if observed >= NON_RT_MIN_PERSISTENCE else {"near_rt_ric"}
+def acceptable_agents(violations: list[str]) -> set[str]:
+    """Agents whose selection is defensible for this record. With no
+    persistence gate, either RIC agent may address any violation, so both are
+    acceptable; no violation means no agent should act."""
+    return {"near_rt_ric", "non_rt_ric"} if violations else set()
 
 
 def check_record(
@@ -354,7 +353,7 @@ def check_record(
     monitoring = doc.get("monitoring") or {}
     llm = monitoring.get("llm_output") or monitoring  # stored only when overridden
     violations = (doc.get("sla") or {}).get("violations", [])
-    persistence = doc.get("persistence") or {}
+    selected = {i["agent"] for i in llm.get("selected_agents", [])}
 
     recomputed = MonitoringAgent.analyze_sla(TelemetryRecord.model_validate(doc["telemetry"]))
     objectives = [i.get("objective") or "" for i in monitoring.get("selected_agents", [])]
@@ -368,8 +367,8 @@ def check_record(
         and bool(llm.get("selected_agents")),
         "llm_situation_ok": llm.get("situation") != "normal",
         "llm_severity_agrees": llm.get("severity") == monitoring.get("severity"),
-        "llm_routing_agrees": {i["agent"] for i in llm.get("selected_agents", [])}
-        == expected_agents(violations, persistence),
+        "llm_routing_agrees": bool(selected) == bool(violations)
+        and selected <= acceptable_agents(violations),
         "objective_names_kpis": all(_mentions(o, kpi) for o in objectives for kpi in violations)
         if objectives
         else False,

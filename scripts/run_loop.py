@@ -147,7 +147,6 @@ def _run_config(config: RunConfig, emulator_state: dict[str, Any]) -> dict[str, 
         "oracle": _oracle(config.scenario),
         # Kept at the top level for the existing reports (compare_models.py).
         "model": config.settings.model or os.environ.get("MODEL_NAME"),
-        "non_rt_min_persistence": config.settings.non_rt_min_persistence,
         "max_protected_calls": config.settings.max_protected_calls,
         "sla_profiles": {
             slice_id: {kpi: term.model_dump() for kpi, term in profile.items()}

@@ -3,11 +3,11 @@
 import pytest
 
 from scripts.agent_checks import (
+    acceptable_agents,
     check_action,
     check_record,
     diagnosis,
     evidence_check,
-    expected_agents,
     number_check,
     traceable,
 )
@@ -91,8 +91,9 @@ def test_diagnosis_and_routing_rule():
     assert diagnosis({"prb_utilisation": 0.95, "dl_cqi": 4}) == "prb_limited"
     assert diagnosis({"prb_utilisation": 0.5, "dl_cqi": 4}) == "radio_limited"
     assert diagnosis({"prb_utilisation": 0.5, "dl_cqi": 9}) == "unclear"
-    assert expected_agents(["throughput"], {"throughput": 2}) == {"near_rt_ric"}
-    assert expected_agents(["throughput"], {"throughput": 3}) == {"near_rt_ric", "non_rt_ric"}
+    # No persistence gate: either RIC agent is acceptable for any violation.
+    assert acceptable_agents([]) == set()
+    assert acceptable_agents(["throughput"]) == {"near_rt_ric", "non_rt_ric"}
 
 
 def test_monitoring_checks_use_the_llm_decision_before_the_override():
@@ -108,7 +109,7 @@ def test_monitoring_checks_use_the_llm_decision_before_the_override():
     assert checks["sla_recomputed_agrees"] and checks["llm_flags_violation"]
     assert not checks["llm_situation_ok"]  # "normal" with two violations
     assert not checks["llm_severity_agrees"]  # low vs computed high
-    assert not checks["llm_routing_agrees"]  # Non-RT at persistence 1
+    assert checks["llm_routing_agrees"]  # both RIC agents are valid for a violation
     assert checks["objective_names_kpis"] and checks["monitoring_numbers_untraced"] == 0
 
 

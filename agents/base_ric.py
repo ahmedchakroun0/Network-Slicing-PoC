@@ -112,7 +112,7 @@ class BaseRICAgent(ABC):
     def tools(self) -> list[BaseTool]:
         """What the LLM is given: the knowledge search (unless the run switched
         it off, RunSettings.knowledge_search) and the action tools."""
-        knowledge = [search_ran_knowledge] if setting("knowledge_search", True) else []
+        knowledge = [search_ran_knowledge] if setting("knowledge_search", False) else []
         return [*knowledge, *(self.action_tools or [])]
 
     async def _build_agent(self):
@@ -150,8 +150,8 @@ direction; after "partial" (some violated KPIs closer to budget, none worse),
 the KPIs that did not move may need another action.
 
 Your action tools: {action_tool_names}.
-Pass `target` (and `slice_id` only when the tool declares that parameter)
-exactly as given in the invocation context.
+Pass `target` exactly as given in the invocation context. The system applies
+slice-level tools to the invocation's slice_id.
 Do not claim an action executed unless its tool result confirms it.
 """
 

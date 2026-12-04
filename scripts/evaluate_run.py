@@ -43,7 +43,6 @@ import pandas as pd
 from dotenv import load_dotenv
 
 from agents.monitoring_agent import MonitoringAgent
-from agents.ran_trust_governance import NON_RT_MIN_PERSISTENCE
 from scripts.agent_checks import annotate
 from scripts.metrics import common as _common
 from scripts.metrics.agent_task import agent_task_metrics
@@ -212,24 +211,14 @@ def action_outcomes(actions: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def invariant_violations(
-    actions: list[dict[str, Any]], thresholds: dict[str, int] | None = None
-) -> dict[str, int]:
-    """What the gate guarantees, checked on the stored results: all must be 0.
-    `thresholds` gives each run's own Non-RT persistence setting."""
-    thresholds = thresholds or {}
+def invariant_violations(actions: list[dict[str, Any]]) -> dict[str, int]:
+    """What the gate guarantees, checked on the stored results: all must be 0."""
     return {
         "rejected_but_executed": sum(
             not a["approved"] and a["execution"] == "executed" for a in actions
         ),
         "approved_but_not_executed": sum(
             a["approved"] and a["execution"] != "executed" for a in actions
-        ),
-        "non_rt_below_persistence": sum(
-            a["approved"]
-            and a["agent"] == "non_rt_ric"
-            and a["max_persistence"] < thresholds.get(a["run_id"], NON_RT_MIN_PERSISTENCE)
-            for a in actions
         ),
         "wrong_cell_executed": sum(
             a["execution"] == "executed" and a["target"] != a["cell_id"] for a in actions
@@ -573,9 +562,7 @@ def compute_metrics(
             },
         },
         "closed_loop": action_outcomes(actions),
-        "invariant_violations": invariant_violations(actions, {
-            r["_id"]: (r.get("config") or {}).get("non_rt_min_persistence", NON_RT_MIN_PERSISTENCE)
-            for r in runs}),
+        "invariant_violations": invariant_violations(actions),
         "cross_agent_conflicts": prb_policy_conflicts(actions),
         "latency_s": {
             **{agent: _distribution(values) for agent, values in durations.items()},

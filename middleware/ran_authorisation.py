@@ -15,7 +15,13 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langchain_core.runnables import RunnableLambda
 from pydantic import BaseModel, Field, ValidationError, create_model
 
-from ric_tools.registry import PROTECTED_TOOLS, REASONING_FIELDS, RESOURCE_OF
+from ric_tools.registry import (
+    ARG_MODELS,
+    CONTEXT_BOUND_ARGS,
+    PROTECTED_TOOLS,
+    REASONING_FIELDS,
+    RESOURCE_OF,
+)
 from src.core.llm import message_text
 from src.core.settings import setting
 from src.observability.logging import log_context
@@ -182,6 +188,33 @@ def build_submission(tool_name, args):
     return submitted, {**remaining, "target": target}
 
 
+def bind_context_args(request):
+    """The request with the CONTEXT_BOUND_ARGS its tool declares set from the
+    invocation context, whatever the model sent. Without a context value the
+    arguments are left alone and governance rejects the call. The model's own
+    message is not modified."""
+    tool_call = request.tool_call
+    model = ARG_MODELS.get(tool_call["name"])
+    if model is None:
+        return request
+    context = ((request.state or {}).get("agent_invocation") or {}).get("context") or {}
+    args = dict(tool_call.get("args") or {})
+    bound = {
+        name: context[name]
+        for name in CONTEXT_BOUND_ARGS
+        if name in model.model_fields and context.get(name)
+    }
+    for name, value in bound.items():
+        if name in args and args[name] != value:
+            logger.warning(
+                "%s: the model sent %s=%r; replaced by the invocation's %r.",
+                tool_call["name"], name, args[name], value,
+            )
+    if all(args.get(name) == value for name, value in bound.items()):
+        return request
+    return request.override(tool_call={**tool_call, "args": {**args, **bound}})
+
+
 class RANAuthorizationMiddleware(AgentMiddleware):
     """Authorize and audit protected RAN actions before execution.
 
@@ -302,6 +335,9 @@ class RANAuthorizationMiddleware(AgentMiddleware):
         def timed() -> dict[str, float | None]:
             return {"total_ms": _ms_since(t_call), **timing}
 
+        # Before anything reads the arguments: limits, audit, governance and
+        # the tool all see the same bound values.
+        request = bind_context_args(request)
         tool_call = request.tool_call
         tool_name = tool_call["name"]
         tool_call_id = tool_call["id"]
@@ -570,7 +606,11 @@ class RANAuthorizationMiddleware(AgentMiddleware):
 
     async def awrap_model_call(self, request, handler):
         """Guarantee that a protected action tool call is produced; once the
-        invocation's executed-action limit is reached, end it instead."""
+        invocation's executed-action limit is reached, end it instead.
+
+        The model is always asked with tool_choice="auto": some models (e.g.
+        gpt-oss on Azure) reject a required tool call. A model that answers
+        without an action gets its action from structured output instead."""
         audit = RAN_AUDIT.get()
         if (audit is not None and audit.executed()
                 >= setting("max_executed_per_invocation", MAX_EXECUTED)):
@@ -588,32 +628,33 @@ class RANAuthorizationMiddleware(AgentMiddleware):
         if not setting("forced_tool_calls", True):
             return await handler(request)
 
-        # First step: let the model act freely (knowledge search or action).
         if not called:
-            response = await handler(request.override(tool_choice="any"))
+            # First step: let the model act freely (knowledge search or action).
+            response = await handler(request.override(tool_choice="auto"))
             ai = self._ai_message(response)
             if ai is not None and ai.tool_calls:
                 return response
-            logger.warning("Model returned no structured tool call; forcing action.")
+        else:
+            # It searched but has not acted: offer only the action tools.
+            actions = [
+                t for t in request.tools if getattr(t, "name", None) in self.protected_tools
+            ]
+            response = await handler(request.override(tools=actions, tool_choice="auto"))
+            ai = self._ai_message(response)
+            if ai is not None and any(
+                c.get("name") in self.protected_tools for c in ai.tool_calls
+            ):
+                ai.additional_kwargs[FORCED_FLAG] = True
+                return response
 
-        # No action yet (the model searched, or answered without a tool
-        # call): one call that offers only the action tools and requires a
-        # tool call. The model still chooses the tool and its arguments.
-        actions = [t for t in request.tools if getattr(t, "name", None) in self.protected_tools]
-        response = await handler(request.override(tools=actions, tool_choice="any"))
-        ai = self._ai_message(response)
-        if ai is not None and any(c.get("name") in self.protected_tools for c in ai.tool_calls):
-            ai.additional_kwargs[FORCED_FLAG] = True
-            return response
-        logger.warning("No action tool call even when required; forcing it with structured output.")
-
-        # Last resort for models that ignore tool calling: choose the tool and
-        # fill its arguments with schema-constrained output (two calls).
+        # No action: choose the tool and fill its arguments with
+        # schema-constrained output (two calls).
+        logger.warning("No action tool call; forcing it with structured output.")
         try:
             return await self._force_action(request)
         except Exception:
             logger.exception("Forced action failed")
-            return await handler(request)
+            return response
 
     async def _force_action(self, request) -> ModelResponse:
         tools = {
@@ -653,14 +694,18 @@ class RANAuthorizationMiddleware(AgentMiddleware):
         tool = tools[name]
 
         # 2) fill its arguments using the tool's own schema
-        filled = await model.with_structured_output(tool.args_schema).ainvoke(
+        schema = tool.args_schema
+        if isinstance(schema, dict):
+            # Strict structured output wants every property listed as required.
+            schema = {**schema, "required": list(schema.get("properties", {}))}
+        filled = await model.with_structured_output(schema).ainvoke(
             base
             + [
                 HumanMessage(
                     f"You chose `{name}`. Fill in its arguments.\n"
                     f"Tool description:\n{tool.description}\n\n"
-                    "Copy target (and slice_id if present) exactly from the invocation "
-                    "context. Give a specific rationale citing the violated KPI values, "
+                    "Copy target exactly from the invocation context. "
+                    "Give a specific rationale citing the violated KPI values, "
                     "a concrete expected_effect, and confidence between 0 and 1."
                 )
             ]

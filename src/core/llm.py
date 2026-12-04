@@ -216,7 +216,7 @@ class _GatewayChatModel(ChatLiteLLM):
         return result
 
 
-def create_llm() -> ChatLiteLLM:
+def create_llm(model: str | None = None, max_tokens: int | None = None) -> ChatLiteLLM:
     """Create a chat model routed through the LiteLLM Gateway.
 
     The gateway retries and falls back to other models (litellm_config.yaml),
@@ -224,18 +224,22 @@ def create_llm() -> ChatLiteLLM:
     attempt): a rate limit that reaches the client means the whole fallback
     chain is exhausted, and PROVIDER_GUARD stops further calls. Requests are
     spaced by the shared LLM_REQUESTS_PER_MINUTE limiter.
+
+    `model` overrides the gateway alias (e.g. the governance review uses its
+    own model); None falls back to the run's model, then MODEL_NAME.
+    `max_tokens` overrides the run's output token cap.
     """
 
     # A run's settings choose the model and temperature (scripts/run_experiment.py).
-    model_name = setting("model", None) or os.environ["MODEL_NAME"]
+    model_name = model or setting("model", None) or os.environ["MODEL_NAME"]
 
     return _GatewayChatModel(
         model=f"litellm_proxy/{model_name}",
         api_base=os.environ["LITELLM_API_BASE"],
         api_key=os.environ["LITELLM_API_KEY"],
         temperature=setting("temperature", 0),
-        max_tokens=setting("max_output_tokens",
-                           int(_env_float("LLM_MAX_OUTPUT_TOKENS", 8192))),
+        max_tokens=max_tokens or setting("max_output_tokens",
+                                         int(_env_float("LLM_MAX_OUTPUT_TOKENS", 8192))),
         max_retries=max(1, int(_env_float("LLM_MAX_RETRIES", 1))),
         rate_limiter=_rate_limiter(),
         callbacks=[PROVIDER_GUARD],

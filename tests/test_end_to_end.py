@@ -22,6 +22,7 @@ record the Non-RT RIC's policy is approved.
 from __future__ import annotations
 
 import json
+import re
 from contextlib import asynccontextmanager
 
 import fakeredis.aioredis
@@ -53,27 +54,39 @@ class _Structured:
 
     async def ainvoke(self, _input, *args, **kwargs):
         if self.schema is MonitoringDecision:
-            return MonitoringDecision(
-                situation="critical",
-                severity="high",
-                global_situation="queueing delay degradation",
-                action_required=True,
-                selected_agents=[
-                    AgentInvocation(
-                        agent="near_rt_ric",
-                        responsibility="fast mitigation",
-                        objective="Reduce latency",
-                        priority="high",
-                        reason="latency violation",
-                    ),
+            # Mimic a sensible orchestrator: the Near-RT RIC handles a fresh
+            # violation, and the Non-RT RIC is added once the violation has
+            # persisted. There is no deterministic persistence gate any more,
+            # so this routing is the (scripted) LLM's own decision. Persistence
+            # is read from the rendered monitoring prompt.
+            text = _input.to_string() if hasattr(_input, "to_string") else str(_input)
+            tail = text.split("if unknown):", 1)[-1].split("Return a MonitoringDecision", 1)[0]
+            observed = max((int(n) for n in re.findall(r"\d+", tail)), default=0)
+            agents = [
+                AgentInvocation(
+                    agent="near_rt_ric",
+                    responsibility="fast mitigation",
+                    objective="Reduce latency",
+                    priority="high",
+                    reason="latency violation",
+                )
+            ]
+            if observed >= 3:
+                agents.append(
                     AgentInvocation(
                         agent="non_rt_ric",
                         responsibility="policy",
                         objective="Prevent persistent latency",
                         priority="high",
                         reason="persistence",
-                    ),
-                ],
+                    )
+                )
+            return MonitoringDecision(
+                situation="critical",
+                severity="high",
+                global_situation="queueing delay degradation",
+                action_required=True,
+                selected_agents=agents,
                 reason="latency violation",
             )
         if self.schema is _LLMReview:
@@ -122,7 +135,6 @@ class ScriptedChatModel(BaseChatModel):
                     "update_slice_resource_policy",
                     {
                         **base,
-                        "slice_id": ctx["slice_id"],
                         "min_prb_ratio_pct": 60,
                         "max_prb_ratio_pct": 90,
                     },
@@ -130,7 +142,7 @@ class ScriptedChatModel(BaseChatModel):
             else:
                 name, args = (
                     "adjust_prb_allocation",
-                    {**base, "slice_id": ctx["slice_id"], "prb_percentage": 72},
+                    {**base, "prb_percentage": 72},
                 )
             _CALLS["n"] += 1
             msg = AIMessage(
@@ -154,9 +166,10 @@ def services(monkeypatch, tmp_path):
 
     # The usage callback counts the model calls per caller, as create_llm does.
     fake_model = ScriptedChatModel(callbacks=[PROVIDER_GUARD])
-    monkeypatch.setattr(run_loop, "create_llm", lambda: fake_model)
-    monkeypatch.setattr(base_ric, "create_llm", lambda: fake_model)
-    monkeypatch.setattr(core_llm, "create_llm", lambda: fake_model)  # governance review
+    # Accept the optional model override create_llm now takes (governance review).
+    monkeypatch.setattr(run_loop, "create_llm", lambda *a, **k: fake_model)
+    monkeypatch.setattr(base_ric, "create_llm", lambda *a, **k: fake_model)
+    monkeypatch.setattr(core_llm, "create_llm", lambda *a, **k: fake_model)  # governance review
     monkeypatch.setattr(mongo_repo, "MongoClient", mongomock.MongoClient)
     redis = fakeredis.aioredis.FakeRedis(decode_responses=True)
     monkeypatch.setattr(
@@ -278,9 +291,10 @@ async def test_unfixable_violation_escalates_to_the_non_rt_policy(bank, services
     # step 0's action (18 -> 36 PRBs) halves the gap; step 1 repeats it: no change.
     assert outcomes[:2] == ["improved", "unchanged"]
 
-    for doc, observed in zip(docs[:2], (1, 2), strict=True):
+    # Below persistence 3 the scripted orchestrator selects only the Near-RT
+    # RIC; at the 3rd record it escalates to the Non-RT policy.
+    for doc in docs[:2]:
         assert "non_rt_ric" not in doc["agents"]
-        assert f"persisted {observed} consecutive" in doc["monitoring"]["orchestration_notes"][0]
     (policy,) = _actions(docs[2], "non_rt_ric")
     assert policy["governance"]["approved"] and policy["execution"]["status"] == "executed"
     assert policy["execution"]["result"]["current"] == {

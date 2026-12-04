@@ -6,8 +6,6 @@ from typing import Any
 
 from langchain_core.prompts import ChatPromptTemplate
 
-from agents.ran_trust_governance import NON_RT_MIN_PERSISTENCE
-from src.core.settings import setting
 from src.memory.working_memory import RedisWorkingMemory
 from src.repositories.mongo_repository import MongoRepository
 from src.schema.monitoring import (
@@ -147,32 +145,15 @@ Return a MonitoringDecision.
     def _apply_routing_rules(
         decision: MonitoringDecision,
         sla_analysis: SLAAnalysis,
-        persistence: dict[str, int] | None,
     ) -> None:
         """Deterministic routing for a record with violations.
 
-        1. The Non-RT RIC (policy level) is invoked only for a persistent
-           violation: at least NON_RT_MIN_PERSISTENCE consecutive records.
-        2. A violation is never left unhandled: with no agent left, the
-           Near-RT RIC is invoked for the violated KPIs.
-        Each change is noted on the decision (the LLM's own selection stays
-        in the stored llm_output).
+        A violation is never left unhandled: when the LLM selected no agent,
+        the Near-RT RIC is invoked for the violated KPIs. The LLM's own
+        selection (which RIC agents act) is otherwise kept as given; its
+        original choice stays in the stored llm_output.
         """
         notes = decision.orchestration_notes
-        observed = max(
-            ((persistence or {}).get(kpi, 0) for kpi in sla_analysis.violations), default=0
-        )
-        min_persistence = setting("non_rt_min_persistence", NON_RT_MIN_PERSISTENCE)
-        if min_persistence > 1 and observed < min_persistence:
-            if any(i.agent == "non_rt_ric" for i in decision.selected_agents):
-                decision.selected_agents = [
-                    i for i in decision.selected_agents if i.agent != "non_rt_ric"
-                ]
-                notes.append(
-                    f"non_rt_ric not invoked: the violation persisted {observed} "
-                    f"consecutive record(s), policy actions need {min_persistence}."
-                )
-
         if not decision.selected_agents:
             violated = ", ".join(
                 f"{kpi} ({sla_analysis.kpis[kpi].measured} {sla_analysis.kpis[kpi].unit} vs "
@@ -283,7 +264,7 @@ Return a MonitoringDecision.
             if decision.situation == "normal":
                 decision.situation = "warning"
             decision.selected_agents = self._merge_duplicate_agents(decision.selected_agents)
-            self._apply_routing_rules(decision, sla_analysis, persistence)
+            self._apply_routing_rules(decision, sla_analysis)
             decision.action_required = bool(decision.selected_agents)
 
         # 5. Store the EFFECTIVE decision (after the deterministic override), so

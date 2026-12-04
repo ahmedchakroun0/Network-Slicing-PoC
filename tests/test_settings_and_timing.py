@@ -25,9 +25,9 @@ REASONING = {"rationale": "throughput below budget", "expected_effect": "through
 
 def test_settings_defaults_come_from_the_environment(monkeypatch):
     monkeypatch.setenv("MAX_PROTECTED_CALLS_PER_INVOCATION", "7")
-    monkeypatch.setenv("NON_RT_MIN_PERSISTENCE", "2")
+    monkeypatch.setenv("MEMORY_MAX_RECORDS", "12")
     settings = RunSettings()
-    assert settings.max_protected_calls == 7 and settings.non_rt_min_persistence == 2
+    assert settings.max_protected_calls == 7 and settings.memory_max_records == 12
     assert RunSettings(governance_llm_review=False).overrides() == {"governance_llm_review": False}
 
 
@@ -115,26 +115,30 @@ async def test_the_forcing_switch():
     assert reply.content == "no tool call" and request.overrides == []
     forced = _ModelRequest()
     await mw.awrap_model_call(forced, handler)
-    assert forced.overrides[0] == {"tool_choice": "any"}       # forcing on by default
+    assert forced.overrides[0] == {"tool_choice": "auto"}      # forcing on by default
 
 
 def test_the_knowledge_switch():
     agent = NearRTRICAgent(action_tools=[])
-    assert [t.name for t in agent.tools] == ["search_ran_knowledge"]
+    assert agent.tools == []  # knowledge search is off by default
+    with use_settings(RunSettings(knowledge_search=True)):
+        assert [t.name for t in agent.tools] == ["search_ran_knowledge"]
     with use_settings(RunSettings(knowledge_search=False)):
         assert agent.tools == []
 
 
-def test_persistence_threshold_follows_the_run():
+def test_non_rt_policy_needs_only_an_active_violation():
+    # The persistence gate was removed: a Non-RT policy action is justified by
+    # an active SLA violation alone, regardless of how long it has persisted.
     governance = RANTrustGovernanceAgent(use_llm=False)
-    ctx = {**CTX, "persistence": {"throughput": 2}}
     proposal = _proposal("update_slice_resource_policy",
                          {"slice_id": "eMBB", "min_prb_ratio_pct": 20, "max_prb_ratio_pct": 60},
                          "non_rt_ric")
-    proposal.invocation_context["invocation"]["context"] = ctx
-    assert governance._check_sla(proposal, {}) is not None            # default: 3 needed
-    with use_settings(RunSettings(non_rt_min_persistence=2)):
-        assert governance._check_sla(proposal, {}) is None
+    proposal.invocation_context["invocation"]["context"] = {**CTX, "persistence": {"throughput": 1}}
+    assert governance._check_sla(proposal, {}) is None
+    # No violation at all is still rejected.
+    proposal.invocation_context["invocation"]["context"] = {**CTX, "sla_analysis": {"violations": []}}
+    assert governance._check_sla(proposal, {}) is not None
 
 
 # --------------------------------------------------------------------- spans
@@ -289,3 +293,25 @@ async def test_governance_gets_the_working_memory_the_agent_was_given():
         RAN_AUDIT.reset(token)
     assert seen[0]["working_memory"] == MEMORY
     assert seen[0]["invocation"]["agent"] == "near_rt_ric"
+
+
+def test_the_governance_review_has_its_own_output_cap(monkeypatch):
+    from agents.ran_trust_governance import RANTrustGovernanceAgent
+    from src.core import llm
+
+    monkeypatch.setenv("LITELLM_API_BASE", "http://localhost:4000")
+    monkeypatch.setenv("LITELLM_API_KEY", "k")
+    caps = []
+    real = llm.create_llm
+
+    def recording(model=None, max_tokens=None):
+        chat = real(model=model, max_tokens=max_tokens)
+        caps.append(chat.max_tokens)
+        return chat
+
+    monkeypatch.setattr(llm, "create_llm", recording)
+    governance = RANTrustGovernanceAgent()
+    for cap in (512, 512, 1024):
+        with use_settings(RunSettings(model="m", governance_review_max_output_tokens=cap)):
+            governance._get_reviewer()
+    assert caps == [512, 1024]

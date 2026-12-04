@@ -545,9 +545,56 @@ async def test_action_is_forced_with_one_call_offering_only_action_tools(
 
     assert len(seen) == 1  # one model call
     assert [t.name for t in seen[0].tools] == ["adjust_prb_allocation"]
-    assert seen[0].tool_choice == "any"
+    assert seen[0].tool_choice == "auto"
     message = response.result[0]
     if answers_with_action:
         assert message.additional_kwargs[FORCED_FLAG] is True
     else:
         assert message.content == "fallback"  # models that ignore tools
+
+
+@pytest.mark.asyncio
+async def test_a_text_answer_gets_its_action_from_structured_output():
+    """Never a required tool call (some models reject it): the model is asked
+    with "auto", then the action comes from structured output."""
+    from langchain.agents.middleware import ModelResponse
+    from langchain_core.messages import AIMessage
+
+    from middleware.ran_authorisation import FORCED_FLAG
+    from ric_tools.client import model_schema
+    from ric_tools.registry import ARG_MODELS
+
+    schema = model_schema(ARG_MODELS["adjust_prb_allocation"].model_json_schema())
+    asked = []
+
+    class _Model:
+        def with_structured_output(self, wanted):
+            asked.append(wanted)
+
+            class _Answer:
+                async def ainvoke(self, _messages):
+                    if isinstance(wanted, dict):
+                        return {"target": "bs2", "prb_percentage": 60}
+                    return wanted(tool_name="adjust_prb_allocation")
+
+            return _Answer()
+
+    tool = _tool("adjust_prb_allocation")
+    tool.description, tool.args_schema = "PRB", schema
+    request = _ModelRequest([], [tool])
+    request.model, request.system_prompt = _Model(), "system"
+    seen = []
+
+    async def handler(req):
+        seen.append(req.tool_choice)
+        return ModelResponse(result=[AIMessage(content="I would raise the PRB share.")])
+
+    mw = RANAuthorizationMiddleware(RANTrustGovernanceAgent(use_llm=False))
+    response = await mw.awrap_model_call(request, handler)
+
+    assert seen == ["auto"]
+    message = response.result[0]
+    assert message.additional_kwargs[FORCED_FLAG] is True
+    assert message.tool_calls[0]["name"] == "adjust_prb_allocation"
+    assert set(asked[1]["required"]) == set(schema["properties"])
+    assert "evidence_sources" not in schema["required"]  # the tool's own schema is kept

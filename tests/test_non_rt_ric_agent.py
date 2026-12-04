@@ -138,8 +138,7 @@ async def test_rejected_invocation_and_memory_view_in_prompt_state(memory, mongo
                 "c0",
                 False,
                 "sla",
-                "[sla] Policy actions require a violation "
-                "persisting for at least 3 consecutive records",
+                "[sla] No active SLA violation justifies this action.",
             )
         ]
     )
@@ -165,7 +164,7 @@ async def test_rejected_invocation_and_memory_view_in_prompt_state(memory, mongo
     stored = mongo.records.find_one({"_id": "run1:r1"})["agents"]["non_rt_ric"]
     assert stored["status"] == "rejected"
     why = (await memory.view("bs1", "eMBB")).slice_actions[0].why
-    assert why.startswith("[sla] Policy actions require")  # deterministic reason is kept
+    assert why.startswith("[sla] No active SLA violation")  # deterministic reason is kept
 
 
 @pytest.mark.asyncio

@@ -21,14 +21,28 @@ variable "account_name" {
   default = "Network-Slicing-PoC"
 }
 
-variable "model_name" {
-  type    = string
-  default = "gpt-4.1-mini"
+variable "agents_model_name" {
+  description = "Model and deployment name used by the agents"
+  type        = string
+  default     = "gpt-oss-120b"
 }
 
-variable "model_version" {
-  type    = string
-  default = "2025-04-14"
+variable "agents_model_version" {
+  description = "Version of the agents' model"
+  type        = string
+  default     = "1"
+}
+
+variable "reviewer_model_name" {
+  description = "Model and deployment name of the governance review"
+  type        = string
+  default     = "Llama-3.3-70B-Instruct"
+}
+
+variable "reviewer_model_version" {
+  description = "Version of the review model"
+  type        = string
+  default     = "9"
 }
 
 variable "deployment_sku" {
@@ -37,8 +51,14 @@ variable "deployment_sku" {
   default     = "GlobalStandard"
 }
 
-variable "capacity" {
-  description = "Rate limit in thousands of tokens per minute"
+variable "agents_capacity" {
+  description = "Rate limit of the agents' model, thousands of tokens per minute"
   type        = number
   default     = 100
+}
+
+variable "reviewer_capacity" {
+  description = "Rate limit of the review model, thousands of tokens per minute (quota: 20)"
+  type        = number
+  default     = 20
 }

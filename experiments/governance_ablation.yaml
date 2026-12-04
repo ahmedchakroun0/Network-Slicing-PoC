@@ -13,7 +13,6 @@ base:
   max_protected_calls: 20
   max_executed_per_invocation: 1
   one_agent_per_record: true
-  non_rt_min_persistence: 3
   governance_llm_review: true
   forced_tool_calls: true
   working_memory: true

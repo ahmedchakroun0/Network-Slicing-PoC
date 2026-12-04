@@ -3,10 +3,15 @@
     async with role_tools("near_rt_ric") as tools:   # through LiteLLM
         agent = NearRTRICAgent(action_tools=tools, ...)
 
-The MCP tools take only the arguments the RAN uses. The model must also
-justify each call for governance, so every tool the model sees gets the
-REASONING_FIELDS added to its schema; they are stripped before the MCP call
-(the middleware has already moved them into the governance proposal).
+The MCP tools take only the arguments the RAN uses. The model sees a
+slightly different schema:
+
+  added    the REASONING_FIELDS, to justify each call for governance; they are
+           stripped before the MCP call (the middleware has already moved them
+           into the governance proposal);
+  removed  the CONTEXT_BOUND_ARGS, which are not the model's choice: the
+           middleware sets them from the invocation context before governance
+           and the MCP call.
 
 The agents reach the MCP servers through the LiteLLM gateway, at
 {LITELLM_API_BASE}/{server}/mcp with the LiteLLM key. Each MCP tool becomes
@@ -37,7 +42,13 @@ from langchain_core.tools import StructuredTool, ToolException
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 
-from ric_tools.registry import MCP_SERVER_OF, REASONING_FIELDS, TOOL_OWNERS, AgentRole
+from ric_tools.registry import (
+    CONTEXT_BOUND_ARGS,
+    MCP_SERVER_OF,
+    REASONING_FIELDS,
+    TOOL_OWNERS,
+    AgentRole,
+)
 from src.observability.timing import TRANSPORT, span
 
 logger = logging.getLogger(__name__)
@@ -78,10 +89,15 @@ assert set(REASONING_SCHEMA) == set(REASONING_FIELDS)
 
 
 def model_schema(input_schema: dict[str, Any]) -> dict[str, Any]:
-    """The tool's MCP input schema plus the justification fields."""
+    """The tool's MCP input schema without the arguments the system binds,
+    plus the justification fields."""
     schema = copy.deepcopy(input_schema)
-    schema.setdefault("properties", {}).update(copy.deepcopy(REASONING_SCHEMA))
-    schema["required"] = [*schema.get("required", []), *REQUIRED_REASONING]
+    properties = schema.setdefault("properties", {})
+    for name in CONTEXT_BOUND_ARGS:
+        properties.pop(name, None)
+    properties.update(copy.deepcopy(REASONING_SCHEMA))
+    required = [r for r in schema.get("required", []) if r not in CONTEXT_BOUND_ARGS]
+    schema["required"] = [*required, *REQUIRED_REASONING]
     return schema
 
 

@@ -41,11 +41,10 @@ async def test_violation_runs_near_rt_with_trusted_context(
     make_workflow, make_record, make_decision, make_invocation, make_sub_agent, fake_llm, mongo
 ):
     near, non = make_sub_agent(), make_sub_agent()
-    # The LLM selects both agents and puts a wrong target in the context.
+    # The LLM selects the Near-RT RIC and puts a wrong target/slice in the context.
     fake_llm.queue(
         make_decision(
             selected_agents=[
-                make_invocation("non_rt_ric"),
                 make_invocation("near_rt_ric", context={"target": "bs999", "slice_id": "URLLC"}),
             ]
         )
@@ -55,7 +54,7 @@ async def test_violation_runs_near_rt_with_trusted_context(
 
     state = await workflow.run(make_record(**VIOLATION), seq=7)
 
-    # First violated record: persistence 1, so the Non-RT RIC is dropped.
+    # Trusted code replaces the LLM's wrong target/slice with the record's own.
     assert state["persistence"]["throughput"] == 1
     assert [i.agent for i in state["decision"].selected_agents] == ["near_rt_ric"]
     assert non.calls == []
@@ -108,12 +107,14 @@ async def test_persistent_violation_escalates_to_non_rt(
             )
 
     assert state["persistence"]["throughput"] == 3
+    # No persistence gate: the LLM selects both agents on every record, so the
+    # escalation fires each time.
     if one_agent:
-        # The escalation acts alone on the 3rd record.
-        assert order == ["near_rt_ric", "near_rt_ric", "non_rt_ric"]
+        # The escalation acts alone whenever both are selected.
+        assert order == ["non_rt_ric", "non_rt_ric", "non_rt_ric"]
         assert set(state["agent_results"]) == {"non_rt_ric"}
     else:
-        assert order == ["near_rt_ric", "near_rt_ric", "near_rt_ric", "non_rt_ric"]
+        assert order == ["near_rt_ric", "non_rt_ric"] * 3
         assert set(state["agent_results"]) == {"near_rt_ric", "non_rt_ric"}
 
 
@@ -155,7 +156,7 @@ async def test_non_rt_sees_the_controls_near_rt_just_executed(
 
 
 @pytest.mark.asyncio
-async def test_failed_agent_does_not_stop_the_record(
+async def test_failed_agent_fails_the_record(
     make_workflow, make_record, make_decision, make_sub_agent, fake_llm, mongo
 ):
     fake_llm.queue(make_decision())
@@ -166,12 +167,14 @@ async def test_failed_agent_does_not_stop_the_record(
 
     state = await workflow.run(make_record(**VIOLATION))
 
-    assert state["outcome"] == "done"
+    assert state["outcome"] == "failed"
     assert state["agent_results"] == {"near_rt_ric": None}
     doc = mongo.records.find_one({"_id": "run1:rec-1"})
+    assert doc["status"] == "failed" and doc["error"]["type"] == "AgentError"
     assert doc["agents"]["near_rt_ric"]["error"]["message"] == "boom"
     summary = mongo.runs.find_one({"_id": "run1"})["summary"]
     assert summary["ric_results"] == {"near_rt_ric": {"error": 1}}
+    assert summary["rows_failed"] == 1 and "rows_processed" not in summary
 
 
 def test_graph_diagram(make_workflow):

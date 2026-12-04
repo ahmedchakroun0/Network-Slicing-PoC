@@ -63,7 +63,8 @@ def create_governance_app(governance: RANTrustGovernanceAgent, *,
     def governance_for(settings: RunSettings | None) -> RANTrustGovernanceAgent:
         if settings is None or fixed_reviewer:
             return governance
-        key = (settings.model, settings.temperature, settings.max_output_tokens)
+        key = (settings.model, settings.temperature, settings.max_output_tokens,
+               settings.governance_review_model, settings.governance_review_max_output_tokens)
         if key not in variants:
             variant = copy.copy(governance)
             variant._reviewer = None

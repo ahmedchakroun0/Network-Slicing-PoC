@@ -1565,15 +1565,15 @@ the usual environment variables, so behaviour without a config is unchanged.
 | `governance_llm_review` | true | stage 5 of the gate (the LLM review of each protected call) |
 | `governance_llm_timeout_s` | `GOVERNANCE_LLM_TIMEOUT_S` (180) | review timeout (fail closed) |
 | `max_protected_calls` | `MAX_PROTECTED_CALLS_PER_INVOCATION` (20) | protected calls per RIC invocation |
-| `non_rt_min_persistence` | `NON_RT_MIN_PERSISTENCE` (3) | violated records before a Non-RT policy (1 = no gate) |
 | `working_memory` | true | Redis memory: persistence, history, verified outcomes |
 | `memory_max_records` | `MEMORY_MAX_RECORDS` (30) | events kept per list in memory |
 | `knowledge_search` | true | `search_ran_knowledge` offered to the RIC agents |
-| `forced_tool_calls` | true | the middleware forces an action tool call when the model makes none |
+| `forced_tool_calls` | true | when the model answers without an action tool call, the middleware obtains one with structured output (the model is always asked with `tool_choice="auto"`) |
 | `model`, `temperature` | `MODEL_NAME`, 0 | the gateway model and its sampling |
 | `max_executed_per_invocation` | `MAX_EXECUTED_PER_INVOCATION`, 1 | actions executed per RIC invocation; after it the agent gets one closing turn without tools. Protected calls of one invocation are gated one at a time, so parallel calls see each other |
 | `one_agent_per_record` | true | when Monitoring escalates a persistent violation to the Non-RT RIC, only the Non-RT RIC acts on that record, so each recovery is attributable to one agent |
 | `max_output_tokens` | `LLM_MAX_OUTPUT_TOKENS`, 8192 | output tokens per model call, reasoning included; stops a runaway generation (a cut call is logged and counted as `truncated_calls`) |
+| `governance_review_max_output_tokens` | `GOVERNANCE_REVIEW_MAX_OUTPUT_TOKENS`, 512 | output tokens of one governance review; raise it for a reasoning reviewer model |
 | `transport` | `inprocess` | how agents reach each other: `inprocess`, or `a2a` (each agent its own service, started with `scripts/start_stack.sh --a2a`; the run's settings are sent with every call) |
 
 For a single run:

@@ -58,9 +58,6 @@ class RunSettings(BaseModel):
         description="When the Monitoring Agent escalates a persistent violation to the "
                     "Non-RT RIC, only the Non-RT RIC acts on that record (the Near-RT RIC is "
                     "skipped), so every recovery is attributable to one agent's action.")
-    non_rt_min_persistence: int = Field(
-        default_factory=lambda: _env_int("NON_RT_MIN_PERSISTENCE", 3), ge=1,
-        description="Consecutive violated records before a Non-RT policy (1 = no gate).")
 
     # Agents
     working_memory: bool = Field(
@@ -68,13 +65,27 @@ class RunSettings(BaseModel):
     memory_max_records: int = Field(
         default_factory=lambda: _env_int("MEMORY_MAX_RECORDS", 30), ge=1)
     knowledge_search: bool = Field(
-        default=True, description="Offer the search_ran_knowledge tool to the RIC agents.")
+        default=False, description="Offer the search_ran_knowledge tool to the RIC agents. "
+                                   "Disabled by default: the keyword-overlap retrieval was not "
+                                   "good enough to ground the agents' reasoning.")
     forced_tool_calls: bool = Field(
-        default=True, description="The middleware forces an action tool call when the "
-                                  "model does not make one itself.")
+        default=True, description="When the model answers without an action tool call, "
+                                  "the middleware obtains one with structured output.")
 
     # Model (served by the LiteLLM gateway under this name) and its sampling
     model: str | None = Field(default_factory=lambda: os.getenv("MODEL_NAME") or None)
+    # A distinct model for the governance LLM review breaks the self-consistency
+    # bias of a model judging reasoning written by the same model. None = the
+    # same model as the agents (today's behaviour).
+    governance_review_model: str | None = Field(
+        default_factory=lambda: os.getenv("GOVERNANCE_REVIEW_MODEL") or None,
+        description="Gateway alias of the model that runs the governance LLM review "
+                    "(stage 5). None reuses the agents' model.")
+    governance_review_max_output_tokens: int = Field(
+        default_factory=lambda: _env_int("GOVERNANCE_REVIEW_MAX_OUTPUT_TOKENS", 512), ge=256,
+        description="Output tokens of one governance review. A verdict is short; the low cap "
+                    "ends a runaway review early. Raise it for a reasoning reviewer model, "
+                    "whose reasoning counts as output.")
     temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     max_output_tokens: int = Field(
         default_factory=lambda: _env_int("LLM_MAX_OUTPUT_TOKENS", 8192), ge=256,

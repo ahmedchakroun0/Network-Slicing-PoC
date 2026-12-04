@@ -167,14 +167,10 @@ async def test_llm_output_is_not_duplicated_when_not_overridden(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "persistence,invoked",
-    [
-        (None, ["near_rt_ric"]),
-        ({"throughput": 2, "queueing_delay": 0}, ["near_rt_ric"]),
-        ({"throughput": 3, "queueing_delay": 0}, ["near_rt_ric", "non_rt_ric"]),
-    ],
+    "persistence",
+    [None, {"throughput": 1, "queueing_delay": 0}, {"throughput": 3, "queueing_delay": 0}],
 )
-async def test_non_rt_is_invoked_only_for_a_persistent_violation(
+async def test_non_rt_is_invoked_whenever_the_llm_selects_it(
     make_monitoring_agent,
     fake_llm,
     mongo,
@@ -183,8 +179,9 @@ async def test_non_rt_is_invoked_only_for_a_persistent_violation(
     make_invocation,
     make_sub_agent,
     persistence,
-    invoked,
 ):
+    # The persistence gate was removed: the LLM's selection of the Non-RT RIC
+    # stands at any persistence, and the deterministic routing never strips it.
     record = make_record(record_id="rec-p", dl_throughput_per_ue_mbps=1.0)
     mongo.insert_record(
         run_id="run1",
@@ -205,22 +202,14 @@ async def test_non_rt_is_invoked_only_for_a_persistent_violation(
         sub_agents={"near_rt_ric": near, "non_rt_ric": non}, mongo=mongo, run_id="run1"
     ).run(record, persistence=persistence)
 
-    assert [i.agent for i in result.selected_agents] == invoked
-    assert bool(non.calls) is ("non_rt_ric" in invoked)
+    assert [i.agent for i in result.selected_agents] == ["near_rt_ric", "non_rt_ric"]
+    assert bool(non.calls) is True
     stored = mongo.records.find_one({"_id": "run1:rec-p"})["monitoring"]
-    if "non_rt_ric" not in invoked:
-        assert "non_rt_ric not invoked" in stored["orchestration_notes"][0]
-        assert stored["overridden"] is True
-        assert [a["agent"] for a in stored["llm_output"]["selected_agents"]] == [
-            "near_rt_ric",
-            "non_rt_ric",
-        ]  # the LLM's choice stays visible
-    else:
-        assert stored["orchestration_notes"] == []
+    assert stored["orchestration_notes"] == []
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("llm_agents", [[], ["non_rt_ric"]])
+@pytest.mark.parametrize("llm_agents,expected", [([], ["near_rt_ric"]), (["non_rt_ric"], ["non_rt_ric"])])
 async def test_a_violation_is_never_left_without_an_agent(
     make_monitoring_agent,
     fake_llm,
@@ -229,6 +218,7 @@ async def test_a_violation_is_never_left_without_an_agent(
     make_invocation,
     make_sub_agent,
     llm_agents,
+    expected,
 ):
     record = make_record(dl_throughput_per_ue_mbps=1.0, queueing_delay_ms=400.0)
     fake_llm.queue(
@@ -236,14 +226,20 @@ async def test_a_violation_is_never_left_without_an_agent(
             action_required=False, selected_agents=[make_invocation(a) for a in llm_agents]
         )
     )
-    near = make_sub_agent()
+    near, non = make_sub_agent(), make_sub_agent()
 
-    result = await make_monitoring_agent(sub_agents={"near_rt_ric": near}).run(
+    result = await make_monitoring_agent(sub_agents={"near_rt_ric": near, "non_rt_ric": non}).run(
         record, persistence={"throughput": 1, "queueing_delay": 1}
     )
 
     assert result.action_required is True
-    assert [i.agent for i in result.selected_agents] == ["near_rt_ric"]
-    objective = near.calls[0].objective
-    assert "throughput (1.0 Mbps vs min 3.6)" in objective and "queueing_delay" in objective
-    assert any("fallback" in n for n in result.orchestration_notes)
+    assert [i.agent for i in result.selected_agents] == expected
+    if not llm_agents:
+        # The LLM selected nothing: the Near-RT RIC is invoked by fallback with
+        # the violated KPIs named in its objective.
+        objective = near.calls[0].objective
+        assert "throughput (1.0 Mbps vs min 3.6)" in objective and "queueing_delay" in objective
+        assert any("fallback" in n for n in result.orchestration_notes)
+    else:
+        # The LLM's own choice stands: no fallback, no override note.
+        assert result.orchestration_notes == []

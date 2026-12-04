@@ -133,7 +133,8 @@ under test, and it is absent when the review is switched off.
   one-action-per-invocation limit are counted apart (`stopped_by_limits`), since that is a
   design limit, not a governance error.
 - **Approved calls not harmful:** precision of approvals.
-- **Forced calls:** the middleware had to force a tool call.
+- **Forced calls:** the model answered without an action, so the middleware obtained one (structured
+  output, or offering only the action tools after a knowledge search).
 - **Cost:** model calls and tokens per record, per run and per recovered fault; estimated USD
   from LiteLLM's cost map when the model has a price; `truncated_calls` (answers cut by the output
   token cap).
@@ -194,7 +195,7 @@ Runs with the same `config_hash`, scenario and seed are repeats of one configura
 |---|---|---|
 | `smoke.yaml` | `default` | check the pipeline end to end: 2 runs of 10 steps (a fault, a healthy cell) |
 | `governance_ablation.yaml` | `full`, `no_llm_review`, `no_forcing`, `cap_2` | what each governance mechanism contributes |
-| `agent_ablation.yaml` | `full`, `no_memory`, `no_knowledge`, `non_rt_immediate`, `stacked_actions`, `both_agents` | what each agent mechanism contributes |
+| `agent_ablation.yaml` | `full`, `no_memory`, `no_knowledge`, `stacked_actions`, `both_agents` | what each agent mechanism contributes |
 | `reproducibility.yaml` | `t0`, `t07` (5 repeats each) | run-to-run variation at temperature 0 and 0.7 |
 
 Every mechanism under study is pinned in each spec's `base`, so results don't depend on the

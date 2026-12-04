@@ -51,10 +51,9 @@ Decide as follows.
     scheduler, QoS profile, link adaptation, handover margin, power control).
   * non_rt_ric: policy-level action: the slice resource policy (guaranteed
     and capped PRB share). Use it when a lasting PRB policy change is a
-    sensible way to address a violated KPI. It is only invoked when a
-    violated KPI has persisted for at least 3 consecutive records of this
-    cell and slice (see the persistence input); below that, select
-    near_rt_ric alone.
+    sensible way to address a violated KPI, especially for a violation that
+    keeps recurring (see the persistence input, which counts how many
+    consecutive records the KPI has been violated).
   * You may select both when both can help. Never select an agent twice.
 - Give each selected agent a precise responsibility and an objective that
   names only the violated KPIs it should work on, with their measured value
@@ -74,3 +73,22 @@ Decide as follows.
   history yet, not a healthy history.
 - Do not invent telemetry or KPI values. Keep the reason short, specific and
   grounded in the numbers you were given.
+
+Output. Return one JSON object with these fields:
+- situation: "normal", "warning" or "critical". Use "normal" ONLY when the SLA
+  analysis lists no violation. With any violation it is "warning", or
+  "critical" when a violated KPI is far beyond budget or the slice is URLLC.
+- severity: "none", "low", "medium" or "high". "none" ONLY when there is no
+  violation. Otherwise measure how far the worst violated KPI is beyond its
+  budget: budget/measured for a "min" KPI, measured/budget for a "max" KPI.
+  "high" when that ratio is 3 or more, "medium" when it is 1.5 or more,
+  otherwise "low".
+- global_situation: one sentence on the slice and the cell.
+- action_required: true whenever the SLA analysis lists at least one violation,
+  false otherwise. It must never be false while a violation is present.
+- selected_agents: the agents to act (empty when action_required is false),
+  each with agent, responsibility, objective, priority, reason and an empty
+  context, as described above.
+- reason: the overall explanation of the decision.
+The SLA analysis is authoritative: situation, severity and action_required
+must agree with it, never with a contrary impression of the telemetry.

@@ -1,7 +1,12 @@
-# Azure OpenAI deployment
+# Azure Foundry deployment
 
-Creates an Azure OpenAI account (Italy North, S0, public network access) in the
-existing resource group `Ahmed-PhD`, and one `gpt-4.1-mini` deployment.
+One Foundry (`AIServices`) account in Italy North, in the existing resource
+group `Ahmed-PhD`, with two open-weight models:
+
+| Role | Model | Rate limit |
+|---|---|---|
+| Agents | `gpt-oss-120b` | 100k tokens/min |
+| Governance review | `Llama-3.3-70B-Instruct` | 20k tokens/min |
 
 ## Deploy
 
@@ -13,34 +18,19 @@ terraform plan -out=main.tfplan
 terraform apply main.tfplan
 ```
 
-## Get the endpoint and key
+## Configure
 
-```bash
-terraform output -raw endpoint
-terraform output -raw api_key
-```
-
-## Use it through the LiteLLM gateway
-
-Add to `.env`:
+In `.env` (each variable once):
 
 ```
-AZURE_API_BASE=<endpoint>
-AZURE_API_KEY=<api_key>
+MODEL_NAME=azure-network-slicing-model
+GOVERNANCE_REVIEW_MODEL=azure-reviewer-model
+AZURE_API_BASE=<terraform output -raw endpoint>
+AZURE_API_KEY=<terraform output -raw api_key>
 ```
 
-Add under `model_list` in `litellm_config.yaml`:
-
-```yaml
-  - model_name: azure-network-slicing-model
-    litellm_params:
-      model: azure/gpt-4.1-mini
-      api_base: os.environ/AZURE_API_BASE
-      api_key: os.environ/AZURE_API_KEY
-      api_version: "2024-10-21"
-```
-
-Set `MODEL_NAME=azure-network-slicing-model` and restart the gateway.
+The gateway entries are in `litellm_config.yaml`. Restart the stack after any
+change.
 
 ## Remove
 
@@ -51,5 +41,5 @@ terraform destroy             # the resource group is kept
 ## Notes
 
 - `terraform.tfstate` contains the API key. It is git-ignored; do not share it.
-- `gpt-4.1-mini` is marked Legacy and retires on 2027-04-14.
-- Usage is billed per token against the student credit.
+- Both models are billed per token; an idle deployment costs nothing.
+- `GlobalStandard` may process prompts outside the region.

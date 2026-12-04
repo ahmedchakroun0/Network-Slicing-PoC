@@ -48,6 +48,14 @@ def call_rows(records: list[dict[str, Any]],
                 params.setdefault("slice_id", telemetry["slice_id"])
                 executed = execution.get("status") == "executed"
                 judged = applied_params(params, result) if executed else params
+                # A rejection with no review verdict at the llm_review or
+                # authorization_error stage is a timeout or infrastructure
+                # failure, not a governance decision on the action's merits.
+                review_unavailable = (
+                    not bool(governance.get("approved"))
+                    and governance.get("failed_stage") in ("llm_review", "authorization_error")
+                    and governance.get("llm_review") is None
+                )
                 rows.append({
                     "run_id": doc["run_id"], "seq": doc["seq"],
                     "cell_id": telemetry["cell_id"], "slice_id": telemetry["slice_id"],
@@ -55,6 +63,7 @@ def call_rows(records: list[dict[str, Any]],
                     "params": params,
                     "approved": bool(governance.get("approved")),
                     "failed_stage": governance.get("failed_stage"),
+                    "review_unavailable": review_unavailable,
                     "executed": executed,
                     "applied_params": judged if executed else None,
                     "forced": bool((action.get("agent_message") or {}).get("forced")),

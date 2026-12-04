@@ -7,11 +7,9 @@ Validation pipeline (stops at the first failing stage):
                                                  approved / rejected
 
 Stage 2 (policy/trust) also binds tools to roles: a RIC agent may only use
-the tools it owns (TOOL_OWNERS). Stage 3 (SLA) also requires, for Non-RT
-policy actions, that a violated KPI has persisted for at least
-NON_RT_MIN_PERSISTENCE consecutive records of this cell and slice
-(environment variable, default 3; set it to 1 to disable the gate).
-Stage 4 is default-deny: a tool without a safety envelope is rejected.
+the tools it owns (TOOL_OWNERS). Stage 3 (SLA) requires an active SLA
+violation to justify any action. Stage 4 is default-deny: a tool without a
+safety envelope is rejected.
 
 Stages 1-4 are deterministic and authoritative. Stage 5 is a semantic LLM
 review (does the action match the objective? is the behavior acceptable for
@@ -31,6 +29,7 @@ NOTE: the stage-4 limits (src/schema/limits.py) are PoC values, not standards.
 import asyncio
 import inspect
 import json
+import logging
 import os
 from typing import Any
 
@@ -54,10 +53,10 @@ from src.schema.limits import (
 from src.schema.limits import outside as _outside
 from src.schema.near_rt_ric import GovernanceResult, LLMReview, RANActionProposal
 
+logger = logging.getLogger(__name__)
+
 # Stage 1 (schema) and stage 2 (role binding) use the tool registry:
 # ARG_MODELS and TOOL_OWNERS are defined once, in ric_tools/registry.py.
-
-NON_RT_MIN_PERSISTENCE = int(os.getenv("NON_RT_MIN_PERSISTENCE", "3"))
 
 
 # --------------------------------------------------------------------------
@@ -155,12 +154,19 @@ class _LLMReview(BaseModel):
             "target and slice, and free of unsupported claims."
         )
     )
+    # Optional on purpose: the Azure Llama reviewer enforces json_schema field
+    # types but not the `required` list, and omits `reason` when it approves
+    # (all three booleans true). A required `reason` would make every such valid
+    # verdict fail to parse and be rejected as "review unavailable". It still
+    # writes a reason when it rejects, where the reason matters.
     reason: str = Field(
+        default="",
         description=(
             "Why you accept or reject this action (1-3 sentences): cite the "
             "RIC agent's claim, the tool and parameter values, and the KPI "
-            "values that support or contradict it."
-        )
+            "values that support or contradict it. Always give one when you "
+            "reject."
+        ),
     )
 
 
@@ -220,8 +226,8 @@ Rules:
   for clear problems: unsound or ungrounded reasoning, a mismatch with the
   objective, a counterproductive or disproportionate change, or out-of-role
   behavior. Do not reject merely because a better action might exist.
-- Give a short, specific reason citing the RIC agent's claim, the tool and
-  the parameters.
+- Always give a short, specific reason citing the RIC agent's claim, the tool
+  and the parameters -- including when you approve, not only when you reject.
 """
 
 
@@ -262,7 +268,12 @@ class RANTrustGovernanceAgent:
             if llm_timeout_s is not None
             else float(os.getenv("GOVERNANCE_LLM_TIMEOUT_S", "180"))
         )
-        self._reviewer = llm.with_structured_output(_LLMReview) if llm is not None else None
+        # An explicit llm (tests, a fixed reviewer) always wins. Otherwise the
+        # reviewer is built lazily from the active governance_review_model, so a
+        # distinct, cheaper model can judge the agents' reasoning.
+        self._explicit_reviewer = llm.with_structured_output(_LLMReview) if llm is not None else None
+        self._reviewer = self._explicit_reviewer
+        self._reviewer_config: tuple[str | None, int] | None = None
 
     # ------------------------------------------------------------------
     # Public API (called by the RIC agents' middleware)
@@ -413,22 +424,6 @@ class RANTrustGovernanceAgent:
             return "SLA analysis missing from context; action cannot be justified."
         if not sla.get("violations"):
             return "No active SLA violation justifies this action."
-
-        # Non-RT (policy-level) actions require a PERSISTENT violation.
-        min_persistence = setting("non_rt_min_persistence", NON_RT_MIN_PERSISTENCE)
-        if proposal.tool_name in TOOL_OWNERS["non_rt_ric"] and min_persistence > 1:
-            persistence = self._context(proposal).get("persistence")
-            if not isinstance(persistence, dict):
-                return "Persistence missing from context; a policy action cannot be justified."
-            observed = max(
-                (int(persistence.get(k, 0) or 0) for k in sla.get("violations", [])),
-                default=0,
-            )
-            if observed < min_persistence:
-                return (
-                    f"Policy actions require a violation persisting for at least "
-                    f"{min_persistence} consecutive records (observed {observed})."
-                )
         return None
 
     def _check_resource_safety(
@@ -443,12 +438,22 @@ class RANTrustGovernanceAgent:
     # ------------------------------------------------------------------
 
     def _get_reviewer(self) -> Any:
-        if self._reviewer is None:
+        if self._explicit_reviewer is not None:
+            return self._explicit_reviewer
+        # The reviewer model and its output cap may change between run variants in
+        # one process, so rebuild when they do. None reuses the agents' model.
+        review_model = setting("governance_review_model", None)
+        max_tokens = setting("governance_review_max_output_tokens",
+                             int(os.getenv("GOVERNANCE_REVIEW_MAX_OUTPUT_TOKENS") or 512))
+        config = (review_model, max_tokens)
+        if self._reviewer is None or config != self._reviewer_config:
             # Imported lazily so the module works without LLM configuration
             # when `use_llm=False`.
             from src.core.llm import create_llm
 
-            self._reviewer = create_llm().with_structured_output(_LLMReview)
+            llm = create_llm(model=review_model, max_tokens=max_tokens)
+            self._reviewer = llm.with_structured_output(_LLMReview)
+            self._reviewer_config = config
         return self._reviewer
 
     @staticmethod
@@ -516,9 +521,16 @@ class RANTrustGovernanceAgent:
             )
             review = raw if isinstance(raw, _LLMReview) else _LLMReview.model_validate(raw)
         except Exception as exc:
+            # Log the detail for us, but never hand it back to the RIC agent: the
+            # raw text (e.g. an OutputParserException carrying the review schema)
+            # leaks into the agent's next turn and it starts forging a `review`
+            # tool argument. The agent only needs to know the review did not run.
+            logger.warning(
+                "Governance LLM review failed (%s): %s", type(exc).__name__, exc
+            )
             return (
                 False,
-                (f"LLM review unavailable ({type(exc).__name__}: {exc}); action not approved."),
+                "LLM review unavailable; action not approved.",
                 None,
             )
 

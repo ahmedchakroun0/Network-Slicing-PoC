@@ -31,6 +31,11 @@ AgentRole = Literal["near_rt_ric", "non_rt_ric"]
 # governance proposal, and they never reach the MCP server.
 REASONING_FIELDS = ("rationale", "expected_effect", "evidence_sources", "confidence")
 
+# Tool arguments the model does not choose: the authorization middleware sets
+# them from the invocation context, on the tools that declare them, and the
+# model's schema leaves them out. Cell-wide tools declare no slice_id.
+CONTEXT_BOUND_ARGS = ("slice_id",)
+
 # MCP server of each role: its name in litellm_config.yaml and its URL path
 # on the gateway ({LITELLM_API_BASE}/{server}/mcp).
 MCP_SERVER_OF: dict[AgentRole, str] = {"near_rt_ric": "near_rt", "non_rt_ric": "non_rt"}

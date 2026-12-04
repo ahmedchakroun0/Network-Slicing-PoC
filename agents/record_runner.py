@@ -62,7 +62,8 @@ async def process_record(
                   for agent, result in state["agent_results"].items()}
         logger.info("Step %d (%s): situation=%s action_required=%s agents=%s",
                     step, record_key, decision.situation, decision.action_required, agents)
-        return RecordOutcome(record_key, "processed", agents)
+        status = "failed" if state["outcome"] == "failed" else "processed"
+        return RecordOutcome(record_key, status, agents)
 
     except Exception as exc:
         logger.exception("Step %d (%s) failed", step, record_key)

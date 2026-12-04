@@ -59,7 +59,7 @@ class RecordState(TypedDict, total=False):
     decision: MonitoringDecision
     # One entry per invoked RIC agent: its typed result (None on failure)
     agent_results: Annotated[dict[str, Any], operator.or_]
-    outcome: Literal["skipped", "done"]
+    outcome: Literal["skipped", "done", "failed"]
 
 
 def slice_state(record: TelemetryRecord) -> dict[str, Any]:
@@ -264,13 +264,31 @@ class RecordWorkflow:
 
     async def finalize(self, state: RecordState) -> dict[str, Any]:
         decision = state["decision"]
+        record = state["record"]
+        # A record whose RIC agent errored is failed, never done: the loop did
+        # not handle its violation.
+        errored = [a for a, result in state["agent_results"].items() if _status(result) == "error"]
         if self.store is not None:
-            self.store.finish_record(run_id=self.run_id, record_id=state["record"].record_id)
-            counters = {"rows_processed": 1, "action_required": int(decision.action_required)}
+            counters = {"action_required": int(decision.action_required)}
             for invocation in decision.selected_agents:
                 counters[f"agent_invocations.{invocation.agent}"] = 1
+            if errored:
+                self.store.fail_record(
+                    run_id=self.run_id, record_id=record.record_id, seq=state.get("seq", 0),
+                    telemetry=record.model_dump(mode="json"),
+                    error={"type": "AgentError",
+                           "message": f"RIC agent error: {', '.join(errored)} "
+                                      "(details in agents.<name>.error)."},
+                )
+                counters["rows_failed"] = 1
+            else:
+                self.store.finish_record(run_id=self.run_id, record_id=record.record_id)
+                counters["rows_processed"] = 1
             self.store.count(run_id=self.run_id, counters=counters)
-        return {"outcome": "done"}
+        if errored:
+            logger.error("Record %s failed: RIC agent error (%s)",
+                         record.record_id, ", ".join(errored))
+        return {"outcome": "failed" if errored else "done"}
 
     # ------------------------------------------------------------------
 

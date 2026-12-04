@@ -129,7 +129,6 @@ def test_invariants_catch_a_gate_failure():
 
     assert metrics["invariant_violations"]["rejected_but_executed"] == 1
     assert metrics["invariant_violations"]["wrong_cell_executed"] == 1
-    assert metrics["invariant_violations"]["non_rt_below_persistence"] == 1
 
 
 def test_prb_share_outside_the_slice_policy_is_a_conflict():

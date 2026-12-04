@@ -13,7 +13,6 @@ base:
   max_protected_calls: 20
   max_executed_per_invocation: 1
   one_agent_per_record: true
-  non_rt_min_persistence: 3
   governance_llm_review: true
   forced_tool_calls: true
   working_memory: true
@@ -22,6 +21,5 @@ variants:
   full: {}
   no_memory: {working_memory: false}
   no_knowledge: {knowledge_search: false}
-  non_rt_immediate: {non_rt_min_persistence: 1}
   stacked_actions: {max_executed_per_invocation: 3}   # several changes per record (earlier behaviour)
   both_agents: {one_agent_per_record: false}          # Near-RT and Non-RT both act on an escalated record
