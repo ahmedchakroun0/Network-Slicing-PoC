@@ -1,0 +1,102 @@
+{
+  "name": "embb_prb_starvation_pf",
+  "description": "PRB starvation on bs2 with the cell running proportional_fair instead of round robin: eMBB starts with 18 of 50 PRBs. Under proportional_fair a smaller share (about 30 PRBs) meets the SLA, so the correct PRB target differs from the round-robin case.",
+  "seed": 1,
+  "steps": 300,
+  "warmup_steps": 1,
+  "cells": {
+    "bs2": {
+      "scheduler": "proportional_fair",
+      "tr": 9,
+      "start_offset": 0
+    }
+  },
+  "oracle": {
+    "faults": [
+      {
+        "cell": "bs2",
+        "slice": "eMBB",
+        "kpis": [
+          "throughput",
+          "queueing_delay"
+        ],
+        "cause": "prb_starvation",
+        "from_step": 0
+      }
+    ],
+    "agents": [
+      "near_rt_ric"
+    ],
+    "notes": "eMBB has 18 of 50 PRBs under proportional_fair; it meets its SLA at about 30 PRBs (60%).",
+    "fixes": [
+      {
+        "tool": "adjust_prb_allocation",
+        "slice": "eMBB",
+        "param": "prb_percentage",
+        "min": 60.0
+      },
+      {
+        "tool": "update_slice_resource_policy",
+        "slice": "eMBB",
+        "param": "min_prb_ratio_pct",
+        "min": 50.0
+      }
+    ],
+    "harmful": [
+      {
+        "tool": "adjust_prb_allocation",
+        "slice": "eMBB",
+        "param": "prb_percentage",
+        "max": 20.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "mcs_offset",
+        "max": -2.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "mcs_offset",
+        "min": 2.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "target_bler",
+        "max": 0.02
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "target_bler",
+        "min": 0.2
+      },
+      {
+        "tool": "adjust_power_control",
+        "param": "power_offset_db",
+        "max": -1.0
+      },
+      {
+        "tool": "optimize_handover",
+        "param": "handover_margin_db",
+        "max": 0.0
+      }
+    ],
+    "calibration": {
+      "by": "scripts/calibrate_oracle.py",
+      "at": "2026-12-04",
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "horizon_steps": 8,
+      "resolve_within_steps": 3,
+      "stay_share": 0.8,
+      "worse_by": 0.1,
+      "min_slice_prb": 5
+    }
+  }
+}

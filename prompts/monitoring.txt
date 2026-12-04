@@ -45,16 +45,26 @@ Telemetry that explains a violation (context, not SLA terms):
 Decide as follows.
 - No violations: situation normal (or warning if some KPIs are unavailable),
   action_required false, no agents.
-- One or more violations: action_required true and select the agents that can
-  address them.
+- One or more violations: action_required true. The Near-RT RIC is the first
+  responder; select it for a fresh violation and give the Non-RT RIC only a
+  violation that fast control has already failed to fix.
   * near_rt_ric: fast, local actions on a cell or slice (PRB allocation,
     scheduler, QoS profile, link adaptation, handover margin, power control).
-  * non_rt_ric: policy-level action: the slice resource policy (guaranteed
-    and capped PRB share). Use it when a lasting PRB policy change is a
-    sensible way to address a violated KPI, especially for a violation that
-    keeps recurring (see the persistence input, which counts how many
-    consecutive records the KPI has been violated).
-  * You may select both when both can help. Never select an agent twice.
+    This is the default choice for any violation.
+  * non_rt_ric: a slower, policy-level change: the slice resource policy
+    (guaranteed and capped PRB share). Select it ONLY when the fast control
+    has not been enough -- the violation has persisted across several records
+    (see the persistence input) AND the working memory shows that earlier
+    Near-RT actions on this slice did not resolve it (their outcome was
+    unchanged, worse, or the violation is still present). Do not select it for
+    a fresh violation, and do not select it when the working memory has no
+    record of a Near-RT attempt yet.
+  * Select ONE agent. Choose the Non-RT RIC instead of the Near-RT RIC when
+    the condition above holds; otherwise choose the Near-RT RIC. Select both
+    only in the rare case that a fast fix and a lasting policy change are
+    genuinely both needed on the same record -- and note that when both are
+    selected, only the policy action is applied for that record. Never select
+    an agent twice.
 - Give each selected agent a precise responsibility and an objective that
   names only the violated KPIs it should work on, with their measured value
   and budget. Do not name KPIs that are ok.

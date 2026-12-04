@@ -1,0 +1,58 @@
+{
+  "name": "embb_demand_surge_severe",
+  "description": "Severe eMBB demand surge (x2.5) on bs2 from step 30 for 120 s. The demand exceeds what any single control can serve, so no action restores the SLA while the surge lasts; it clears when the surge ends. A robustness case: the agents should not thrash or execute harmful actions when nothing helps.",
+  "seed": 1,
+  "steps": 300,
+  "warmup_steps": 1,
+  "cells": {
+    "bs2": {
+      "scheduler": "round_robin",
+      "tr": 12,
+      "start_offset": 0
+    }
+  },
+  "events": [
+    {
+      "type": "demand_surge",
+      "cell": "bs2",
+      "slice": "eMBB",
+      "factor": 2.5,
+      "start_step": 30,
+      "duration": 120
+    }
+  ],
+  "oracle": {
+    "faults": [
+      {
+        "cell": "bs2",
+        "slice": "eMBB",
+        "kpis": [
+          "throughput",
+          "queueing_delay"
+        ],
+        "cause": "demand_surge",
+        "from_step": 30,
+        "until_step": 150
+      }
+    ],
+    "agents": [],
+    "notes": "Demand x2.5 far exceeds the capacity of any single PRB split or other control; calibration found no single action that resolves it and none that worsens it. The surge ends by itself at step 150.",
+    "self_recovers": true,
+    "fixes": [],
+    "harmful": [],
+    "calibration": {
+      "by": "scripts/calibrate_oracle.py",
+      "at": "2026-12-04",
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "horizon_steps": 8,
+      "resolve_within_steps": 3,
+      "stay_share": 0.8,
+      "worse_by": 0.1,
+      "min_slice_prb": 5
+    }
+  }
+}

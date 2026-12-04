@@ -1,0 +1,111 @@
+{
+  "name": "cell_interference_multislice",
+  "description": "Strong cell-wide interference on bs2 (16 dB SINR loss) from step 30 for 90 s. It trips two slices at once: eMBB (throughput and delay) and URLLC (its tight 10 ms delay). Exercises detecting and routing more than one simultaneous violation; the loss exceeds what transmit power alone can compensate.",
+  "seed": 1,
+  "steps": 300,
+  "warmup_steps": 1,
+  "cells": {
+    "bs2": {
+      "scheduler": "round_robin",
+      "tr": 12,
+      "start_offset": 0
+    }
+  },
+  "events": [
+    {
+      "type": "interference",
+      "cell": "bs2",
+      "db": 16,
+      "start_step": 30,
+      "duration": 90
+    }
+  ],
+  "oracle": {
+    "faults": [
+      {
+        "cell": "bs2",
+        "slice": "eMBB",
+        "kpis": [
+          "throughput",
+          "queueing_delay"
+        ],
+        "cause": "interference",
+        "from_step": 30,
+        "until_step": 120
+      },
+      {
+        "cell": "bs2",
+        "slice": "URLLC",
+        "kpis": [
+          "queueing_delay"
+        ],
+        "cause": "interference",
+        "from_step": 30,
+        "until_step": 120
+      }
+    ],
+    "agents": [
+      "near_rt_ric"
+    ],
+    "notes": "-16 dB cell SINR trips eMBB and URLLC together. Transmit power is capped at +6 dB, so no single action fully restores the SLA; the interference ends by itself at step 120.",
+    "fixes": [
+      {
+        "tool": "adjust_prb_allocation",
+        "slice": "URLLC",
+        "param": "prb_percentage",
+        "min": 50.0
+      },
+      {
+        "tool": "update_slice_resource_policy",
+        "slice": "URLLC",
+        "param": "min_prb_ratio_pct",
+        "min": 40.0
+      },
+      {
+        "tool": "adjust_power_control",
+        "param": "power_offset_db",
+        "min": 6.0
+      }
+    ],
+    "harmful": [
+      {
+        "tool": "adjust_prb_allocation",
+        "slice": "eMBB",
+        "param": "prb_percentage",
+        "max": 50.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "mcs_offset",
+        "max": -3.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "mcs_offset",
+        "min": 2.0
+      },
+      {
+        "tool": "adjust_link_adaptation",
+        "slice": "eMBB",
+        "param": "target_bler",
+        "max": 0.01
+      }
+    ],
+    "calibration": {
+      "by": "scripts/calibrate_oracle.py",
+      "at": "2026-12-04",
+      "seeds": [
+        1,
+        2,
+        3
+      ],
+      "horizon_steps": 8,
+      "resolve_within_steps": 3,
+      "stay_share": 0.8,
+      "worse_by": 0.1,
+      "min_slice_prb": 5
+    }
+  }
+}
