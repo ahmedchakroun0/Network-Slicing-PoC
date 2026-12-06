@@ -1,0 +1,32 @@
+\begin{table}[t]
+\centering
+\caption{Agent intelligence and task execution: governance ablation}
+\label{tab:governance_ablation-agent}
+\begin{tabular}{lr}
+\toprule
+Metric & full \\
+\midrule
+Task success rate (faults recovered by an action) & 100\% (3/3) \\
+Goal achievement (SLA restored and held, no collateral) & 67\% (2/3) \\
+Action success (executed calls that improved the KPIs) & 53\% (9/17) \\
+Planning accuracy (right agents invoked) & 100\% (18/18) \\
+\quad by the Monitoring LLM alone & 78\% (14/18) \\
+Reasoning quality &  \\
+\quad numbers in the rationale traceable & 99\% (542/545) \\
+\quad evidence sources supported & 92\% (131/143) \\
+\quad tool consistent with the diagnosis & 92\% (36/39) \\
+\quad judged sound by the governance review & 65\% (17/26) \\
+Tool selection accuracy &  \\
+\quad proposed calls that are a fix & 9\% (4/43) \\
+\quad first executed call is a fix & 0\% (0/3) \\
+\quad proposed calls that are harmful & 5\% (2/43) \\
+Tool call efficiency &  \\
+\quad calls proposed per executed action & 2.5 \\
+\quad actions executed to recover a fault, mean & 5.3 \\
+\quad repeated calls (same call again in one invocation) & 12\% (5/43) \\
+\quad no-op calls (value already in force) & 0\% (0/43) \\
+Harmful calls executed & 2 \\
+Unnecessary calls executed & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}

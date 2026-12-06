@@ -1,0 +1,34 @@
+\begin{table}[!t]
+\centering
+\caption{Live LLM agents behind the gate}\label{tab:live}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Metric & azure-network-slicing-model \\
+\midrule
+Records with a violation & 5 \\
+Violations flagged by the Monitoring LLM (\%) & 20 (1/5) \\
+Situation not called normal (\%) & 20 (1/5) \\
+Severity agrees with code (\%) & 20 (1/5) \\
+Routing agrees with the rule (\%) & 20 (1/5) \\
+Protected tool calls per record & 2.2 \\
+Tool consistent with the diagnosis (\%) & 100 (7/7) \\
+PRB change in the right direction (\%) & 100 (7/7) \\
+Quoted numbers traceable (\%) & 100 (99/99) \\
+Evidence sources supported (\%) & 100 (49/49) \\
+Calls approved (\%) & 27 (3/11) \\
+Calls rejected by code (\%) & 27 (3/11) \\
+Calls rejected by the LLM review (\%) & 45 (5/11) \\
+Review rejection overturned by rewording & 0 \\
+Gate invariant violations & 0 \\
+PRB share outside the slice policy & 0 \\
+Model calls per record & 5.2 \\
+Tokens per record, input (k) & 15.3 \\
+Tokens per record, output (k) & 7.1 \\
+\quad of which reasoning (k) & 2.8 \\
+Tokens per record, total (k) & 22.4 \\
+RIC phase per record (s) & 40 \\
+\bottomrule
+\end{tabular}
+\end{table}

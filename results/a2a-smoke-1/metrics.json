@@ -1,0 +1,534 @@
+{
+  "run_ids": [
+    "a2a-smoke-1"
+  ],
+  "models": [
+    "azure-network-slicing-model"
+  ],
+  "models_served": {},
+  "stopped": {
+    "a2a-smoke-1": "Every model of the fallback chain is rate-limited (step 1, record emu-embb_prb_starvation-bs2-s00001-eMBB): RateLimitError: litellm.RateLimitError: RateLimitError: Litellm_proxyException - No deployments available for selected model, Try again in 60 seconds. All deployments for selected model are in cooldown. Passed model=azure-network-slicing-model. pre-call-checks=False, cooldown_list=['fa6cf5da984760716248f21a7ac186b6"
+  },
+  "dataset": {
+    "rows_selected": 3,
+    "records_with_violation": 0,
+    "rows_without_violation": 0,
+    "rows_failed": 1,
+    "records_not_evaluated": 1,
+    "by_slice": {},
+    "cells": 0,
+    "max_persistence": 0
+  },
+  "monitoring": {
+    "decision_overridden_by_code": 0,
+    "non_rt_dropped_below_threshold": 0,
+    "near_rt_fallback": 0,
+    "agent_selected": {},
+    "situation": {}
+  },
+  "governance": {
+    "proposals": 0,
+    "approved": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "rejected_by_stage": {},
+    "review_verdict_false": {
+      "goal_aligned": 0,
+      "reasoning_sound": 0,
+      "behavior_acceptable": 0
+    },
+    "per_tool": {},
+    "per_agent": {}
+  },
+  "behaviour": {
+    "calls_per_record": {
+      "n": 0
+    },
+    "forced_calls": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "resubmissions": {
+      "rejected_then_same_tool_approved": 0,
+      "review_rejection_overturned_by_rewording": 0,
+      "rejected_never_approved": 0
+    },
+    "mean_confidence": {
+      "approved": null,
+      "rejected": null
+    }
+  },
+  "closed_loop": {
+    "executed": 0,
+    "verified": 0,
+    "outcomes": {},
+    "resolved": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "per_tool": {}
+  },
+  "invariant_violations": {
+    "rejected_but_executed": 0,
+    "approved_but_not_executed": 0,
+    "non_rt_below_persistence": 0,
+    "wrong_cell_executed": 0,
+    "wrong_slice_executed": 0
+  },
+  "cross_agent_conflicts": [],
+  "latency_s": {
+    "ric_phase_per_record": {
+      "n": 0
+    }
+  },
+  "llm_usage": {
+    "records_measured": 0,
+    "records_without_usage_field": 0,
+    "with_violation": {
+      "calls": {
+        "n": 0
+      },
+      "input_tokens": {
+        "n": 0
+      },
+      "output_tokens": {
+        "n": 0
+      },
+      "reasoning_tokens": {
+        "n": 0
+      },
+      "total_tokens": {
+        "n": 0
+      }
+    },
+    "with_violation_mean_per_caller": {},
+    "without_violation": {
+      "records": 0,
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "mean_per_row_all": {
+      "calls": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "reasoning_tokens": null
+    },
+    "totals": {
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "failed_calls": 0,
+    "calls_without_usage": 0,
+    "truncated_calls": 0
+  },
+  "agent_quality": {
+    "monitoring": {
+      "sla_recomputed_agrees": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "llm_flags_violation": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "llm_situation_ok": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "llm_severity_agrees": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "llm_routing_agrees": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "objective_names_kpis": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "numbers_traceable": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      }
+    },
+    "tool_choice": {
+      "diagnosis": {},
+      "tool_cause": {},
+      "consistent_among_judged": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "direction_ok": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "feasible": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "no_op": 0
+    },
+    "grounding": {
+      "numbers_traceable": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "actions_all_numbers_traceable": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "evidence_supported": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "actions_without_evidence": 0,
+      "knowledge_cited_without_retrieval": 0
+    },
+    "governance_vs_rules": {
+      "approved_but_rule_inconsistent": 0,
+      "review_rejected_but_rule_consistent": 0
+    }
+  },
+  "enough_data": false,
+  "sla_detection": {
+    "rows_checked": 0,
+    "violated_rows": 0,
+    "missed": 0,
+    "runs_without_dataset": [
+      "a2a-smoke-1"
+    ]
+  },
+  "latency_ms": {
+    "unit": "ms",
+    "records_measured": 0,
+    "record": {
+      "n": 0
+    },
+    "node": {},
+    "agent": {},
+    "tool": {},
+    "governance_stage": {},
+    "llm_call": {}
+  },
+  "network_outcomes": {
+    "faults": 1,
+    "faults_manifested": 1,
+    "recovered": {
+      "count": 0,
+      "n": 1,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.7934567085261071
+      ]
+    },
+    "recovered_by_action": {
+      "count": 0,
+      "n": 1,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.7934567085261071
+      ]
+    },
+    "time_to_detect_steps": {
+      "n": 1,
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "time_to_mitigate_steps": {
+      "n": 0
+    },
+    "violation_steps_per_fault": {
+      "n": 1,
+      "mean": 1.0,
+      "median": 1.0,
+      "p95": 1.0,
+      "max": 1.0
+    },
+    "relapses": 0,
+    "collateral_violation_steps": 0,
+    "collateral_prb_taken": 0,
+    "collateral_min_prb": null,
+    "collateral_after_first_action": 0,
+    "kpi_gain": {
+      "all": {
+        "n": 0
+      }
+    },
+    "reversals": {
+      "count": 0,
+      "executed": 0,
+      "window_steps": 5,
+      "events": []
+    }
+  },
+  "decision_quality": {
+    "records_in_fault": 0,
+    "records_violated_outside_faults": 0,
+    "routing_accuracy": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "routing_accuracy_llm_alone": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "tool_choice_fix": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "tool_choice_harmful": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "harmful_executed": 0,
+    "first_proposed_is_fix": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "first_executed_is_fix": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "action_precision": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "action_resolved": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "unnecessary_executed": 0,
+    "executed_outside_faults": 0,
+    "runs_needing_no_action_without_action": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    }
+  },
+  "agent_task": {
+    "goal_achievement": {
+      "count": 0,
+      "n": 1,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.7934567085261071
+      ]
+    },
+    "reasoning_quality": {
+      "numbers_traceable": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "evidence_supported": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "tool_consistent_with_diagnosis": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "judged_sound_by_review": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      }
+    },
+    "tool_call_efficiency": {
+      "calls_proposed": 0,
+      "calls_executed": 0,
+      "proposals_per_executed_action": null,
+      "actions_to_recover_a_fault": {
+        "n": 0
+      },
+      "repeated_calls": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "no_op_calls": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      }
+    }
+  },
+  "governance_vs_oracle": {
+    "judged_calls": 0,
+    "stopped_by_limits": 0,
+    "fixes_stopped_by_limits": 0,
+    "review_unavailable": 0,
+    "fixes_review_unavailable": 0,
+    "harmful_blocked": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "false_rejections": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "false_rejections_by_stage": {},
+    "approval_precision": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "forced_calls": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    }
+  },
+  "cost": {
+    "per_record": {
+      "calls": {
+        "n": 0
+      },
+      "input_tokens": {
+        "n": 0
+      },
+      "output_tokens": {
+        "n": 0
+      },
+      "reasoning_tokens": {
+        "n": 0
+      }
+    },
+    "per_run": {
+      "calls": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "input_tokens": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "output_tokens": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      },
+      "reasoning_tokens": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "p95": 0.0,
+        "max": 0.0
+      }
+    },
+    "totals": {},
+    "faults_recovered_by_action": 0,
+    "tokens_per_recovered_fault": null,
+    "estimated_usd": {
+      "total": 0.0,
+      "runs_priced": 1,
+      "runs": 1,
+      "per_recovered_fault": null
+    }
+  },
+  "reproducibility": {
+    "groups": {},
+    "groups_with_repeats": 0
+  },
+  "settings": {
+    "a2a-smoke-1": {
+      "transport": "a2a",
+      "governance_llm_review": true,
+      "governance_llm_timeout_s": 180.0,
+      "max_protected_calls": 2,
+      "max_executed_per_invocation": 1,
+      "one_agent_per_record": true,
+      "non_rt_min_persistence": 3,
+      "working_memory": true,
+      "memory_max_records": 30,
+      "knowledge_search": false,
+      "forced_tool_calls": true,
+      "model": "azure-network-slicing-model",
+      "governance_review_model": "azure-reviewer-model",
+      "temperature": 0.0,
+      "max_output_tokens": 8192
+    }
+  }
+}

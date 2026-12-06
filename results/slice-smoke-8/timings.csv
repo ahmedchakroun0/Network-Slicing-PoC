@@ -1,0 +1,72 @@
+run_id,seq,record_id,slice_id,span_id,parent_id,parent_kind,kind,name,ms,agent,start,attrs
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,1,,,record,emu-embb_prb_starvation-bs2-s00001-eMBB,16533.690083,,2026-12-04 16:08:19.756000,"{'seq': 1, 'cell': 'bs2', 'slice': 'eMBB', 'outcome': 'done'}"
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,2,1.0,record,node,ingest,13.248483,,2026-12-04 16:08:19.817000,{}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,3,1.0,record,node,monitoring,7030.883721,,2026-12-04 16:08:19.833000,{}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,4,3.0,node,llm,monitoring,7025.440603,,2026-12-04 16:08:19.836000,"{'input_tokens': 1927, 'output_tokens': 1105, 'reasoning_tokens': 815, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,5,1.0,record,node,near_rt_ric,9420.811458,,2026-12-04 16:08:26.865000,{}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,6,5.0,node,transport,a2a,9420.092242,,2026-12-04 16:08:26.865000,{'peer': 'near_rt_ric'}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,7,5.0,node,agent,near_rt_ric,9409.321378,near_rt_ric,2026-12-04 16:08:26.871000,{'status': 'completed'}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,8,7.0,agent,llm,other,2277.594919,near_rt_ric,2026-12-04 16:08:26.946000,"{'input_tokens': 2830, 'output_tokens': 603, 'reasoning_tokens': 295, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,9,7.0,agent,tool_call,adjust_prb_allocation,5962.86372,near_rt_ric,2026-12-04 16:08:29.232000,"{'agent': 'near_rt_ric', 'approved': True, 'failed_stage': None, 'execution': 'executed', 'forced': False}"
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,10,9.0,tool_call,governance,adjust_prb_allocation,5829.386128,near_rt_ric,2026-12-04 16:08:29.233000,{}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,11,10.0,governance,transport,governance_http,5829.289803,near_rt_ric,2026-12-04 16:08:29.233000,{}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,12,10.0,governance,governance_stage,schema,0.029963,near_rt_ric,2026-12-04 16:08:29.235000,{'passed': True}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,13,10.0,governance,governance_stage,policy_trust,0.005928,near_rt_ric,2026-12-04 16:08:29.235000,{'passed': True}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,14,10.0,governance,governance_stage,sla,0.002477,near_rt_ric,2026-12-04 16:08:29.235000,{'passed': True}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,15,10.0,governance,governance_stage,resource_safety,0.006304,near_rt_ric,2026-12-04 16:08:29.235000,{'passed': True}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,16,10.0,governance,governance_stage,llm_review,5825.814159,near_rt_ric,2026-12-04 16:08:29.235000,{'passed': True}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,17,16.0,governance_stage,llm,other,5815.418093,near_rt_ric,2026-12-04 16:08:29.243000,"{'input_tokens': 1952, 'output_tokens': 164, 'reasoning_tokens': 0, 'served': 'litellm_proxy/azure-reviewer-model'}"
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,18,9.0,tool_call,execution,adjust_prb_allocation,131.552021,near_rt_ric,2026-12-04 16:08:35.063000,{}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,19,18.0,execution,transport,mcp,130.16456,near_rt_ric,2026-12-04 16:08:35.064000,{'tool': 'adjust_prb_allocation'}
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,20,7.0,agent,llm,other,1077.266164,near_rt_ric,2026-12-04 16:08:35.200000,"{'input_tokens': 2332, 'output_tokens': 363, 'reasoning_tokens': 54, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+slice-smoke-8,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,21,1.0,record,node,finalize,0.67108,,2026-12-04 16:08:36.288000,{}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,1,,,record,emu-embb_prb_starvation-bs2-s00002-eMBB,16807.782421,,2026-12-04 16:08:36.320000,"{'seq': 2, 'cell': 'bs2', 'slice': 'eMBB', 'outcome': 'done'}"
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,2,1.0,record,node,ingest,3.530114,,2026-12-04 16:08:36.321000,{}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,3,1.0,record,node,monitoring,7273.42563,,2026-12-04 16:08:36.326000,{}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,4,3.0,node,llm,monitoring,7269.234216,,2026-12-04 16:08:36.328000,"{'input_tokens': 2219, 'output_tokens': 1685, 'reasoning_tokens': 1294, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,5,1.0,record,node,non_rt_ric,9522.652802,,2026-12-04 16:08:43.601000,{}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,6,5.0,node,transport,a2a,9521.915687,,2026-12-04 16:08:43.601000,{'peer': 'non_rt_ric'}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,7,5.0,node,agent,non_rt_ric,9512.184128,non_rt_ric,2026-12-04 16:08:43.607000,{'status': 'completed'}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,8,7.0,agent,llm,other,2851.385732,non_rt_ric,2026-12-04 16:08:43.680000,"{'input_tokens': 1953, 'output_tokens': 751, 'reasoning_tokens': 499, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,9,7.0,agent,tool_call,update_slice_resource_policy,4.098864,non_rt_ric,2026-12-04 16:08:46.535000,"{'agent': 'non_rt_ric', 'approved': False, 'failed_stage': 'resource_safety', 'execution': 'rejected', 'forced': False}"
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,10,9.0,tool_call,governance,update_slice_resource_policy,3.293531,non_rt_ric,2026-12-04 16:08:46.535000,{}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,11,10.0,governance,transport,governance_http,2.33486,non_rt_ric,2026-12-04 16:08:46.536000,{}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,12,10.0,governance,governance_stage,schema,0.019634,non_rt_ric,2026-12-04 16:08:46.537000,{'passed': True}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,13,10.0,governance,governance_stage,policy_trust,0.005647,non_rt_ric,2026-12-04 16:08:46.537000,{'passed': True}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,14,10.0,governance,governance_stage,sla,0.001686,non_rt_ric,2026-12-04 16:08:46.537000,{'passed': True}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,15,10.0,governance,governance_stage,resource_safety,0.007239,non_rt_ric,2026-12-04 16:08:46.537000,{'passed': False}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,16,7.0,agent,llm,other,3920.267694,non_rt_ric,2026-12-04 16:08:46.542000,"{'input_tokens': 2254, 'output_tokens': 1253, 'reasoning_tokens': 982, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,17,7.0,agent,tool_call,update_slice_resource_policy,1144.422943,non_rt_ric,2026-12-04 16:08:50.466000,"{'agent': 'non_rt_ric', 'approved': True, 'failed_stage': None, 'execution': 'executed', 'forced': False}"
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,18,17.0,tool_call,governance,update_slice_resource_policy,1075.085941,non_rt_ric,2026-12-04 16:08:50.466000,{}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,19,18.0,governance,transport,governance_http,1074.980059,non_rt_ric,2026-12-04 16:08:50.466000,{}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,20,18.0,governance,governance_stage,schema,0.015804,non_rt_ric,2026-12-04 16:08:50.467000,{'passed': True}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,21,18.0,governance,governance_stage,policy_trust,0.004333,non_rt_ric,2026-12-04 16:08:50.467000,{'passed': True}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,22,18.0,governance,governance_stage,sla,0.001732,non_rt_ric,2026-12-04 16:08:50.467000,{'passed': True}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,23,18.0,governance,governance_stage,resource_safety,0.004453,non_rt_ric,2026-12-04 16:08:50.467000,{'passed': True}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,24,18.0,governance,governance_stage,llm_review,1072.88756,non_rt_ric,2026-12-04 16:08:50.467000,{'passed': True}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,25,24.0,governance_stage,llm,other,1069.353834,non_rt_ric,2026-12-04 16:08:50.469000,"{'input_tokens': 2365, 'output_tokens': 26, 'reasoning_tokens': 0, 'served': 'litellm_proxy/azure-reviewer-model'}"
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,26,17.0,tool_call,execution,update_slice_resource_policy,68.068853,non_rt_ric,2026-12-04 16:08:51.541000,{}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,27,26.0,execution,transport,mcp,66.904811,non_rt_ric,2026-12-04 16:08:51.541000,{'tool': 'update_slice_resource_policy'}
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,28,7.0,agent,llm,other,1501.816823,non_rt_ric,2026-12-04 16:08:51.615000,"{'input_tokens': 2436, 'output_tokens': 338, 'reasoning_tokens': 77, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+slice-smoke-8,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,29,1.0,record,node,finalize,0.818818,,2026-12-04 16:08:53.125000,{}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,1,,,record,emu-embb_prb_starvation-bs2-s00003-eMBB,17062.622878,,2026-12-04 16:08:53.146000,"{'seq': 3, 'cell': 'bs2', 'slice': 'eMBB', 'outcome': 'done'}"
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,2,1.0,record,node,ingest,4.314602,,2026-12-04 16:08:53.147000,{}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,3,1.0,record,node,monitoring,8951.807974,,2026-12-04 16:08:53.152000,{}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,4,3.0,node,llm,monitoring,8947.940721,,2026-12-04 16:08:53.154000,"{'input_tokens': 2580, 'output_tokens': 1785, 'reasoning_tokens': 1569, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,5,1.0,record,node,near_rt_ric,8098.729603,,2026-12-04 16:09:02.105000,{}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,6,5.0,node,transport,a2a,8098.025034,,2026-12-04 16:09:02.106000,{'peer': 'near_rt_ric'}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,7,5.0,node,agent,near_rt_ric,8091.245426,near_rt_ric,2026-12-04 16:09:02.109000,{'status': 'completed'}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,8,7.0,agent,llm,other,4585.859883,near_rt_ric,2026-12-04 16:09:02.116000,"{'input_tokens': 3441, 'output_tokens': 816, 'reasoning_tokens': 603, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,9,7.0,agent,tool_call,adjust_prb_allocation,1255.761,near_rt_ric,2026-12-04 16:09:06.704000,"{'agent': 'near_rt_ric', 'approved': True, 'failed_stage': None, 'execution': 'executed', 'forced': False}"
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,10,9.0,tool_call,governance,adjust_prb_allocation,1214.684799,near_rt_ric,2026-12-04 16:09:06.704000,{}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,11,10.0,governance,transport,governance_http,1214.593871,near_rt_ric,2026-12-04 16:09:06.704000,{}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,12,10.0,governance,governance_stage,schema,0.017162,near_rt_ric,2026-12-04 16:09:06.705000,{'passed': True}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,13,10.0,governance,governance_stage,policy_trust,0.003915,near_rt_ric,2026-12-04 16:09:06.705000,{'passed': True}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,14,10.0,governance,governance_stage,sla,0.001456,near_rt_ric,2026-12-04 16:09:06.705000,{'passed': True}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,15,10.0,governance,governance_stage,resource_safety,0.003654,near_rt_ric,2026-12-04 16:09:06.705000,{'passed': True}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,16,10.0,governance,governance_stage,llm_review,1212.32137,near_rt_ric,2026-12-04 16:09:06.705000,{'passed': True}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,17,16.0,governance_stage,llm,other,1209.987221,near_rt_ric,2026-12-04 16:09:06.707000,"{'input_tokens': 2839, 'output_tokens': 26, 'reasoning_tokens': 0, 'served': 'litellm_proxy/azure-reviewer-model'}"
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,18,9.0,tool_call,execution,adjust_prb_allocation,40.267957,near_rt_ric,2026-12-04 16:09:07.919000,{}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,19,18.0,execution,transport,mcp,39.317445,near_rt_ric,2026-12-04 16:09:07.920000,{'tool': 'adjust_prb_allocation'}
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,20,7.0,agent,llm,other,2233.726542,near_rt_ric,2026-12-04 16:09:07.964000,"{'input_tokens': 2872, 'output_tokens': 359, 'reasoning_tokens': 126, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+slice-smoke-8,3,emu-embb_prb_starvation-bs2-s00003-eMBB,eMBB,21,1.0,record,node,finalize,0.777009,,2026-12-04 16:09:10.206000,{}

@@ -1,0 +1,4 @@
+group,run_id,cell_id,slice_id,cause,from_step,until_step,first_violation,detected,mitigated,time_to_detect,time_to_mitigate,violation_steps,relapses,manifested,recovered,recovered_by_action,self_recovers,actions_executed,run_end
+full,paper-v1/governance_ablation/full/embb_prb_starvation/s1/r0,bs2,eMBB,prb_starvation,0,,0,0,11,0,11,11,0,True,True,True,False,7,59
+full,paper-v1/governance_ablation/full/embb_prb_starvation/s2/r0,bs2,eMBB,prb_starvation,0,,0,0,5,0,5,6,1,True,True,True,False,4,59
+full,paper-v1/governance_ablation/full/embb_prb_starvation/s3/r0,bs2,eMBB,prb_starvation,0,,0,0,5,0,5,5,0,True,True,True,False,5,59

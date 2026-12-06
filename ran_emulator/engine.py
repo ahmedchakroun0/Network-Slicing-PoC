@@ -317,24 +317,42 @@ class Emulator:
             self._check("prb", cell_id, args, str(exc))
             raise
         previous = cell.split.as_dict()
+        # The most this slice can be granted now, with the others at their
+        # guaranteed minimums: the split that maximises its share.
+        max_split = snap(cell.split, slice_id, float(CELL_PRB), cell.policies(),
+                         self.scenario.min_slice_prb)
+        max_grantable_pct = round(max_split.of(slice_id) * 100 / CELL_PRB, 1)
         note = self._switch(cell, cell.scheduler, target)
+        current = cell.split.as_dict()
         applied_pct = round(cell.split.of(slice_id) * 100 / CELL_PRB, 1)
+        changed = current != previous
+        capped = prb_percentage > max_grantable_pct + 0.05
         notes = [n for n in (note,) if n]
-        if applied_pct != prb_percentage:
+        if capped and not changed:
             notes.insert(
                 0,
-                f"snapped to the nearest recorded split: {slice_id} gets "
-                f"{applied_pct}% ({cell.split.of(slice_id)} PRBs)",
+                f"no change: {slice_id} is already at the maximum grantable share "
+                f"({max_grantable_pct}%); the other slices keep their guaranteed "
+                f"minimums, so more PRB cannot be granted",
             )
+        elif applied_pct != prb_percentage:
+            msg = (f"snapped to the nearest recorded split: {slice_id} gets "
+                   f"{applied_pct}% ({cell.split.of(slice_id)} PRBs)")
+            if capped:
+                msg += f"; capped at the maximum grantable {max_grantable_pct}%"
+            notes.insert(0, msg)
         return self._result(
             "prb",
             cell,
             slice_id,
             previous,
-            cell.split.as_dict(),
+            current,
             "; ".join(notes) or None,
             requested_pct=prb_percentage,
             applied_pct=applied_pct,
+            changed=changed,
+            capped=capped,
+            max_grantable_pct=max_grantable_pct,
         )
 
     def set_scheduler(self, cell_id: str, scheduler: str) -> dict[str, Any]:

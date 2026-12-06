@@ -1,0 +1,32 @@
+# The agentic RIC controller against a classical rule-based baseline.
+#
+# Every variant shares one environment, one Monitoring routing layer and one
+# governance gate; only how the RIC agents decide an action changes
+# (RunSettings.ric_controller). So the comparison isolates the decision layer.
+# compare_experiment.py puts the variants side by side in the paper tables.
+name: baseline_comparison
+description: Agentic LLM RIC control vs a rule-based (classical) baseline.
+scenarios: [embb_prb_starvation, embb_demand_surge, cell_interference]
+seeds: [1, 2, 3]
+repeats: 1
+steps: 60   # faults start at step 30: 30 faulty steps
+base:
+  # Pinned so the results do not depend on the machine's .env.
+  temperature: 0
+  max_output_tokens: 8192
+  max_protected_calls: 20
+  max_executed_per_invocation: 1
+  one_agent_per_record: true
+  forced_tool_calls: true
+  working_memory: true
+  knowledge_search: false
+variants:
+  # The agentic model, governed by the deterministic stages and the LLM review.
+  agentic: {ric_controller: llm, governance_llm_review: true}
+  # The classical baseline: rule-based actions, same deterministic safety gate,
+  # no LLM review (its templated rationale is not what the review is meant to
+  # judge, and this keeps the baseline free of any LLM call).
+  heuristic: {ric_controller: heuristic, governance_llm_review: false}
+  # Optional: the classical baseline with no governance at all, to separate the
+  # rules' effect from the safety gate's. Uncomment to include it.
+  # heuristic_ungoverned: {ric_controller: heuristic, governance_llm_review: false}

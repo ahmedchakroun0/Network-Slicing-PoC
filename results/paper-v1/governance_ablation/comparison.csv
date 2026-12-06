@@ -1,0 +1,62 @@
+family,metric,full
+setup,Runs compared,3
+setup,Models that answered (share of calls),@cf/mistralai/mistral-small-3.1-24b-instruct 57\%; nvidia-network-slicing-model 43\%
+latency,"Record end to end, median (s)",48.0
+latency,"Record end to end, p95 (s)",505.7
+latency,"Monitoring decision, median (s)",9.5
+latency,"Near-RT RIC invocation, median (s)",15.4
+latency,"  of which model time, median (s)",12.2
+latency,"Non-RT RIC invocation, median (s)",152.6
+latency,"Tool call, median (ms)",3279
+latency,"  governance, median (ms)",3278
+latency,"  of which LLM review, median (ms)",17993
+latency,"  execution on the RAN, median (ms)",42
+latency,"  MCP hop, median (ms)",40.9
+outcomes,Faults recovered (any cause),100\% (3/3)
+outcomes,"Time to detect, median (steps)",0.0
+outcomes,"Time to mitigate, median (steps)",5.0
+outcomes,"Violated steps per fault, mean",7.3
+outcomes,Relapses after recovery,1
+outcomes,Collateral violated steps (other slices),0
+outcomes,"PRBs taken from other slices (max per run, summed)",36
+outcomes,Fewest PRBs left to another slice,5
+outcomes,"KPI gap closed per action, median",0.10
+outcomes,Controls reverted within 5 steps,0
+agent,Task success rate (faults recovered by an action),100\% (3/3)
+agent,"Goal achievement (SLA restored and held, no collateral)",67\% (2/3)
+agent,Action success (executed calls that improved the KPIs),53\% (9/17)
+agent,Planning accuracy (right agents invoked),100\% (18/18)
+agent,  by the Monitoring LLM alone,78\% (14/18)
+agent,Reasoning quality,
+agent,  numbers in the rationale traceable,99\% (542/545)
+agent,  evidence sources supported,92\% (131/143)
+agent,  tool consistent with the diagnosis,92\% (36/39)
+agent,  judged sound by the governance review,65\% (17/26)
+agent,Tool selection accuracy,
+agent,  proposed calls that are a fix,9\% (4/43)
+agent,  first executed call is a fix,0\% (0/3)
+agent,  proposed calls that are harmful,5\% (2/43)
+agent,Tool call efficiency,
+agent,  calls proposed per executed action,2.5
+agent,"  actions executed to recover a fault, mean",5.3
+agent,  repeated calls (same call again in one invocation),12\% (5/43)
+agent,  no-op calls (value already in force),0\% (0/43)
+agent,Harmful calls executed,2
+agent,Unnecessary calls executed,0
+governance_cost,Calls approved,40\% (17/43)
+governance_cost,Harmful calls blocked,0\% (0/2)
+governance_cost,Fixes rejected (false rejections),25\% (1/4)
+governance_cost,Approved calls not harmful,88\% (15/17)
+governance_cost,Calls forced by the middleware,37\% (16/43)
+governance_cost,"Model calls per processed record, mean",6.8
+governance_cost,"Tokens per processed record, mean (k)",46.7
+governance_cost,Tokens per fault recovered (k),280.1
+governance_cost,Estimated cost (USD),--
+reproducibility,Repeat groups,0
+reproducibility,"Agents invoked, Fleiss kappa",--
+reproducibility,"Tools executed, Fleiss kappa",--
+reproducibility,"Executed parameters, Fleiss kappa",--
+reproducibility,"Governance outcome, Fleiss kappa",--
+reproducibility,"Executed actions, Jaccard (median)",--
+reproducibility,"Record latency, CV",--
+reproducibility,"Tokens per run, CV",--

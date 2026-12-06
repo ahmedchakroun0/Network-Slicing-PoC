@@ -398,8 +398,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--steps",
         type=int,
-        default=DEFAULT_STEPS,
-        help=f"Emulator steps to run (default {DEFAULT_STEPS}).",
+        default=None,
+        help="Emulator steps to run. Omit to use the scenario's own `steps` "
+             "(its described length, enough to reach and run through the fault).",
     )
     parser.add_argument(
         "--seed", type=int, default=None, help="Scenario seed (default: the scenario's own)."
@@ -453,10 +454,12 @@ def parse_args() -> tuple[RunConfig, bool]:
     configure_logging("run_loop", args.log_level, json_file=args.log_json)
     # Verbose LangChain tracing is opt-in (it is very large and slows runs).
     set_debug(bool(args.debug))
+    # Omitted --steps uses the scenario's own described length.
+    steps = args.steps if args.steps is not None else load_scenario(args.scenario).steps
     return RunConfig(
         run_id=args.run_id or str(uuid.uuid4()),
         scenario=args.scenario,
-        steps=args.steps,
+        steps=steps,
         seed=args.seed,
         emulator_url=args.emulator_url,
         knowledge_file=args.knowledge_file,

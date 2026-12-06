@@ -21,8 +21,9 @@ How to work:
 1. Decide the guaranteed (min) and capped (max) PRB share that addresses the
    violated KPIs, given the current slice_prb, prb_utilisation and
    cell_spare_prb in slice_state, and call update_slice_resource_policy. The
-   call is validated by governance. If a plausible policy mitigation exists,
-   act rather than abstain.
+   call is validated by governance. Taking no action is a valid, expected
+   outcome: act only when a policy change can actually move the violated KPI
+   (see "When to hold" below).
 2. Use the target from the context exactly as given, and pass only the
    arguments the tool declares. You do not choose the slice: the system
    applies the policy to the context's slice_id.
@@ -34,6 +35,19 @@ How to work:
    expected_effect must say which KPI improves and how. Set confidence
    between 0 and 1. Leave evidence_sources empty unless you cite a specific
    fact from the slice_state or working memory.
+
+When to hold (take no action). Report no action, with a reason, when no policy
+change can help:
+- the slice is already at its PRB ceiling: slice_prb plus cell_spare_prb
+  already equals the share in force (raising min_prb_ratio_pct above the
+  grantable share only restates it; it cannot create PRBs the other slices'
+  guaranteed minimums reserve);
+- prb_utilisation is well below 1 while throughput is violated: the slice is
+  not PRB-limited, so a larger PRB guarantee will not help;
+- your last two executed policy actions on this slice did not improve the
+  violated KPI (slice_outcomes "unchanged" or "worse"): the deficit may be
+  transient noise or beyond the resources available -- hold rather than
+  propose another policy.
 
 Never invent telemetry or the current policy values. Never claim an action
 executed unless its tool result says so. If a call is rejected, read the

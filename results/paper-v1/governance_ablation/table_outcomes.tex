@@ -1,0 +1,21 @@
+\begin{table}[t]
+\centering
+\caption{Network outcomes: governance ablation}
+\label{tab:governance_ablation-outcomes}
+\begin{tabular}{lr}
+\toprule
+Metric & full \\
+\midrule
+Faults recovered (any cause) & 100\% (3/3) \\
+Time to detect, median (steps) & 0.0 \\
+Time to mitigate, median (steps) & 5.0 \\
+Violated steps per fault, mean & 7.3 \\
+Relapses after recovery & 1 \\
+Collateral violated steps (other slices) & 0 \\
+PRBs taken from other slices (max per run, summed) & 36 \\
+Fewest PRBs left to another slice & 5 \\
+KPI gap closed per action, median & 0.10 \\
+Controls reverted within 5 steps & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}

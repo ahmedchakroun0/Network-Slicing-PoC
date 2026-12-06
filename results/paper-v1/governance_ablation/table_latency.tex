@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering
+\caption{Latency: governance ablation}
+\label{tab:governance_ablation-latency}
+\begin{tabular}{lr}
+\toprule
+Metric & full \\
+\midrule
+Record end to end, median (s) & 48.0 \\
+Record end to end, p95 (s) & 505.7 \\
+Monitoring decision, median (s) & 9.5 \\
+Near-RT RIC invocation, median (s) & 15.4 \\
+\quad of which model time, median (s) & 12.2 \\
+Non-RT RIC invocation, median (s) & 152.6 \\
+Tool call, median (ms) & 3279 \\
+\quad governance, median (ms) & 3278 \\
+\quad of which LLM review, median (ms) & 17993 \\
+\quad execution on the RAN, median (ms) & 42 \\
+\quad MCP hop, median (ms) & 40.9 \\
+\bottomrule
+\end{tabular}
+\end{table}

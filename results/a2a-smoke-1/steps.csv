@@ -1,0 +1,2 @@
+run_id,seq,cell_id,slice_id,outcome,violations,record_ms,dl_throughput_per_ue_mbps,queueing_delay_ms,slice_prb,prb_utilisation,cell_spare_prb,dl_cqi,dl_mcs,scheduler,active_ues
+a2a-smoke-1,1,bs2,eMBB,failed,"throughput,queueing_delay",6336.570745,2.730212,500.777155,18,1.0,30.476,8.607445,16.18635,round_robin,2

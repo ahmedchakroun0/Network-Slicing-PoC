@@ -68,6 +68,12 @@ class RunSettings(BaseModel):
         default=False, description="Offer the search_ran_knowledge tool to the RIC agents. "
                                    "Disabled by default: the keyword-overlap retrieval was not "
                                    "good enough to ground the agents' reasoning.")
+    ric_controller: Literal["llm", "heuristic"] = Field(
+        default="llm",
+        description="How the RIC agents decide actions: 'llm' (the agentic model) or "
+                    "'heuristic' (a rule-based classical baseline, agents/heuristic_ric.py). "
+                    "Everything else (Monitoring routing, governance, tools, metrics) is "
+                    "unchanged, so the two are directly comparable.")
     forced_tool_calls: bool = Field(
         default=True, description="When the model answers without an action tool call, "
                                   "the middleware obtains one with structured output.")

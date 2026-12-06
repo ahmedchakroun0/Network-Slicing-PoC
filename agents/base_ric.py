@@ -155,8 +155,17 @@ slice-level tools to the invocation's slice_id.
 Do not claim an action executed unless its tool result confirms it.
 """
 
+        # 'heuristic' swaps the LLM for a rule-based controller (classical
+        # baseline); everything else of the RIC agent is unchanged.
+        if setting("ric_controller", "llm") == "heuristic":
+            from agents.heuristic_ric import create_heuristic_model
+
+            model = create_heuristic_model()
+        else:
+            model = create_llm()
+
         return create_agent(
-            model=create_llm(),
+            model=model,
             tools=self.tools,
             middleware=[
                 inject_context,
@@ -326,8 +335,9 @@ Do not claim an action executed unless its tool result confirms it.
         ]
         if typed_result.status == "no_action":
             last = messages[-1] if messages else None
-            logger.warning(
-                "%s: NO action tool was called. Tool calls: %s. Final model message: %r",
+            logger.info(
+                "%s: held (no action tool called -- a valid outcome). Tool calls: %s. "
+                "Final model message: %r",
                 self.agent_name,
                 calls,
                 getattr(last, "content", last),

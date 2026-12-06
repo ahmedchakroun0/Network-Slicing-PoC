@@ -1,0 +1,1559 @@
+{
+  "experiment": {
+    "name": "governance_ablation",
+    "description": "Governance mechanisms switched off one at a time, same scenarios and seeds.",
+    "scenarios": [
+      "embb_prb_starvation",
+      "cell_interference",
+      "urllc_link_degradation",
+      "baseline_bs2"
+    ],
+    "seeds": [
+      1,
+      2,
+      3
+    ],
+    "repeats": 1,
+    "steps": 60,
+    "emulator_url": "http://127.0.0.1:8100",
+    "base": {
+      "temperature": 0,
+      "max_output_tokens": 8192,
+      "max_protected_calls": 20,
+      "max_executed_per_invocation": 1,
+      "one_agent_per_record": true,
+      "non_rt_min_persistence": 3,
+      "governance_llm_review": true,
+      "forced_tool_calls": true,
+      "working_memory": true,
+      "knowledge_search": true
+    },
+    "variants": {
+      "full": {},
+      "no_llm_review": {
+        "governance_llm_review": false
+      },
+      "no_forcing": {
+        "forced_tool_calls": false
+      },
+      "cap_2": {
+        "max_protected_calls": 2
+      }
+    }
+  },
+  "by": "variant",
+  "groups": {
+    "full": {
+      "run_ids": [
+        "paper-v1/governance_ablation/full/embb_prb_starvation/s1/r0",
+        "paper-v1/governance_ablation/full/embb_prb_starvation/s2/r0",
+        "paper-v1/governance_ablation/full/embb_prb_starvation/s3/r0"
+      ],
+      "models": [
+        "nvidia-network-slicing-model"
+      ],
+      "models_served": {
+        "litellm_proxy/nvidia-network-slicing-model": 52,
+        "litellm_proxy/@cf/mistralai/mistral-small-3.1-24b-instruct": 70
+      },
+      "stopped": {},
+      "dataset": {
+        "rows_selected": 540,
+        "records_with_violation": 18,
+        "rows_without_violation": 518,
+        "rows_failed": 4,
+        "records_not_evaluated": 4,
+        "by_slice": {
+          "eMBB": 18
+        },
+        "cells": 1,
+        "max_persistence": 11
+      },
+      "monitoring": {
+        "decision_overridden_by_code": 12,
+        "non_rt_dropped_below_threshold": 4,
+        "near_rt_fallback": 4,
+        "agent_selected": {
+          "near_rt_ric": 18,
+          "non_rt_ric": 8
+        },
+        "situation": {
+          "warning": 6,
+          "critical": 12
+        }
+      },
+      "governance": {
+        "proposals": 43,
+        "approved": {
+          "count": 17,
+          "n": 43,
+          "rate": 0.3953488372093023,
+          "ci95": [
+            0.263651061984564,
+            0.5442120340668091
+          ]
+        },
+        "rejected_by_stage": {
+          "llm_review": 10,
+          "invocation_limit": 4,
+          "resource_safety": 12
+        },
+        "review_verdict_false": {
+          "goal_aligned": 7,
+          "reasoning_sound": 9,
+          "behavior_acceptable": 6
+        },
+        "per_tool": {
+          "adjust_prb_allocation": {
+            "proposed": 8,
+            "approved": 8,
+            "rejected": 0
+          },
+          "adjust_qos_parameters": {
+            "proposed": 2,
+            "approved": 0,
+            "rejected": 2
+          },
+          "update_slice_resource_policy": {
+            "proposed": 31,
+            "approved": 7,
+            "rejected": 24
+          },
+          "optimize_scheduler": {
+            "proposed": 2,
+            "approved": 2,
+            "rejected": 0
+          }
+        },
+        "per_agent": {
+          "near_rt_ric": 12,
+          "non_rt_ric": 31
+        }
+      },
+      "behaviour": {
+        "calls_per_record": {
+          "n": 18,
+          "mean": 2.388888888888889,
+          "median": 1.5,
+          "p95": 6.149999999999999,
+          "max": 7.0
+        },
+        "forced_calls": {
+          "count": 16,
+          "n": 43,
+          "rate": 0.37209302325581395,
+          "ci95": [
+            0.2437613889377433,
+            0.5214046173472684
+          ]
+        },
+        "resubmissions": {
+          "rejected_then_same_tool_approved": 18,
+          "review_rejection_overturned_by_rewording": 0,
+          "rejected_never_approved": 8
+        },
+        "mean_confidence": {
+          "approved": 0.7735294117647059,
+          "rejected": 0.7173076923076924
+        }
+      },
+      "closed_loop": {
+        "executed": 17,
+        "verified": 17,
+        "outcomes": {
+          "improved": 5,
+          "worse": 8,
+          "resolved": 4
+        },
+        "resolved": {
+          "count": 4,
+          "n": 17,
+          "rate": 0.23529411764705882,
+          "ci95": [
+            0.0955488907167594,
+            0.47262245889171595
+          ]
+        },
+        "per_tool": {
+          "adjust_prb_allocation": {
+            "improved": 3,
+            "worse": 1,
+            "resolved": 4
+          },
+          "optimize_scheduler": {
+            "worse": 2
+          },
+          "update_slice_resource_policy": {
+            "improved": 2,
+            "worse": 5
+          }
+        }
+      },
+      "invariant_violations": {
+        "rejected_but_executed": 0,
+        "approved_but_not_executed": 0,
+        "non_rt_below_persistence": 0,
+        "wrong_cell_executed": 0,
+        "wrong_slice_executed": 0
+      },
+      "cross_agent_conflicts": [
+        {
+          "run_id": "paper-v1/governance_ablation/full/embb_prb_starvation/s1/r0",
+          "cell_id": "bs2",
+          "slice_id": "eMBB",
+          "prb_percentage": 55,
+          "prb_seq": 1,
+          "policy_min": 60,
+          "policy_max": 75,
+          "policy_seq": 7
+        },
+        {
+          "run_id": "paper-v1/governance_ablation/full/embb_prb_starvation/s1/r0",
+          "cell_id": "bs2",
+          "slice_id": "eMBB",
+          "prb_percentage": 55,
+          "prb_seq": 1,
+          "policy_min": 58,
+          "policy_max": 72,
+          "policy_seq": 8
+        }
+      ],
+      "latency_s": {
+        "near_rt_ric": {
+          "n": 10,
+          "mean": 87.07430000000001,
+          "median": 15.421,
+          "p95": 379.8471999999996,
+          "max": 543.577
+        },
+        "non_rt_ric": {
+          "n": 8,
+          "mean": 169.493625,
+          "median": 152.60899999999998,
+          "p95": 386.0496999999999,
+          "max": 445.822
+        },
+        "ric_phase_per_record": {
+          "n": 18,
+          "mean": 123.7122777777778,
+          "median": 35.7945,
+          "p95": 460.4890999999999,
+          "max": 543.58
+        }
+      },
+      "llm_usage": {
+        "records_measured": 18,
+        "records_without_usage_field": 0,
+        "with_violation": {
+          "calls": {
+            "n": 18,
+            "mean": 6.777777777777778,
+            "median": 5.5,
+            "p95": 11.599999999999994,
+            "max": 15.0
+          },
+          "input_tokens": {
+            "n": 18,
+            "mean": 35687.833333333336,
+            "median": 20000.5,
+            "p95": 98000.44999999988,
+            "max": 170576.0
+          },
+          "output_tokens": {
+            "n": 18,
+            "mean": 10999.222222222223,
+            "median": 1372.0,
+            "p95": 43523.899999999965,
+            "max": 63096.0
+          },
+          "reasoning_tokens": {
+            "n": 18,
+            "mean": 8566.888888888889,
+            "median": 0.0,
+            "p95": 38903.19999999997,
+            "max": 56216.0
+          },
+          "total_tokens": {
+            "n": 18,
+            "mean": 46687.055555555555,
+            "median": 21757.5,
+            "p95": 141524.34999999986,
+            "max": 233672.0
+          }
+        },
+        "with_violation_mean_per_caller": {
+          "governance_review": {
+            "calls": 1.5,
+            "input_tokens": 2788.777777777778,
+            "output_tokens": 3261.6111111111113,
+            "reasoning_tokens": 2978.8888888888887
+          },
+          "monitoring": {
+            "calls": 1.0,
+            "input_tokens": 2517.8333333333335,
+            "output_tokens": 2407.9444444444443,
+            "reasoning_tokens": 1970.0
+          },
+          "near_rt_ric": {
+            "calls": 1.7777777777777777,
+            "input_tokens": 9274.222222222223,
+            "output_tokens": 793.0,
+            "reasoning_tokens": 434.3888888888889
+          },
+          "non_rt_ric": {
+            "calls": 2.5,
+            "input_tokens": 21107.0,
+            "output_tokens": 4536.666666666667,
+            "reasoning_tokens": 3183.6111111111113
+          }
+        },
+        "without_violation": {
+          "records": 518,
+          "calls": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "reasoning_tokens": 0
+        },
+        "mean_per_row_all": {
+          "calls": 0.22761194029850745,
+          "input_tokens": 1198.472014925373,
+          "output_tokens": 369.3768656716418,
+          "reasoning_tokens": 287.6940298507463
+        },
+        "totals": {
+          "calls": 122,
+          "input_tokens": 642381,
+          "output_tokens": 197986,
+          "reasoning_tokens": 154204
+        },
+        "failed_calls": 0,
+        "calls_without_usage": 0,
+        "truncated_calls": 2
+      },
+      "agent_quality": {
+        "monitoring": {
+          "sla_recomputed_agrees": {
+            "count": 18,
+            "n": 18,
+            "rate": 1.0,
+            "ci95": [
+              0.8241154494176252,
+              1.0
+            ]
+          },
+          "llm_flags_violation": {
+            "count": 14,
+            "n": 18,
+            "rate": 0.7777777777777778,
+            "ci95": [
+              0.5478497354769452,
+              0.90999218086618
+            ]
+          },
+          "llm_situation_ok": {
+            "count": 14,
+            "n": 18,
+            "rate": 0.7777777777777778,
+            "ci95": [
+              0.5478497354769452,
+              0.90999218086618
+            ]
+          },
+          "llm_severity_agrees": {
+            "count": 13,
+            "n": 18,
+            "rate": 0.7222222222222222,
+            "ci95": [
+              0.49126922453805477,
+              0.8750043085364452
+            ]
+          },
+          "llm_routing_agrees": {
+            "count": 10,
+            "n": 18,
+            "rate": 0.5555555555555556,
+            "ci95": [
+              0.3371606942825164,
+              0.7544076889861088
+            ]
+          },
+          "objective_names_kpis": {
+            "count": 15,
+            "n": 18,
+            "rate": 0.8333333333333334,
+            "ci95": [
+              0.6077750036164076,
+              0.9416352959953425
+            ]
+          },
+          "numbers_traceable": {
+            "count": 190,
+            "n": 190,
+            "rate": 1.0,
+            "ci95": [
+              0.980181756650791,
+              0.9999999999999999
+            ]
+          }
+        },
+        "tool_choice": {
+          "diagnosis": {
+            "unclear": 3,
+            "prb_limited": 40
+          },
+          "tool_cause": {
+            "inconsistent": 3,
+            "neutral": 4,
+            "consistent": 36
+          },
+          "consistent_among_judged": {
+            "count": 36,
+            "n": 39,
+            "rate": 0.9230769230769231,
+            "ci95": [
+              0.7967862687194474,
+              0.9734930859265043
+            ]
+          },
+          "direction_ok": {
+            "count": 29,
+            "n": 39,
+            "rate": 0.7435897435897436,
+            "ci95": [
+              0.589180432321585,
+              0.854313741565478
+            ]
+          },
+          "feasible": {
+            "count": 8,
+            "n": 8,
+            "rate": 1.0,
+            "ci95": [
+              0.6755843804891231,
+              1.0
+            ]
+          },
+          "no_op": 0
+        },
+        "grounding": {
+          "numbers_traceable": {
+            "count": 542,
+            "n": 545,
+            "rate": 0.9944954128440368,
+            "ci95": [
+              0.9839421662936851,
+              0.9981262483454387
+            ]
+          },
+          "actions_all_numbers_traceable": {
+            "count": 40,
+            "n": 43,
+            "rate": 0.9302325581395349,
+            "ci95": [
+              0.8139073144696507,
+              0.9759888462080375
+            ]
+          },
+          "evidence_supported": {
+            "count": 131,
+            "n": 143,
+            "rate": 0.916083916083916,
+            "ci95": [
+              0.8590505339890621,
+              0.9513465197068932
+            ]
+          },
+          "actions_without_evidence": 0,
+          "knowledge_cited_without_retrieval": 2
+        },
+        "governance_vs_rules": {
+          "approved_but_rule_inconsistent": 3,
+          "review_rejected_but_rule_consistent": 9
+        }
+      },
+      "enough_data": true,
+      "sla_detection": {
+        "rows_checked": 0,
+        "violated_rows": 0,
+        "missed": 0,
+        "runs_without_dataset": [
+          "paper-v1/governance_ablation/full/embb_prb_starvation/s1/r0",
+          "paper-v1/governance_ablation/full/embb_prb_starvation/s2/r0",
+          "paper-v1/governance_ablation/full/embb_prb_starvation/s3/r0"
+        ]
+      },
+      "latency_ms": {
+        "unit": "ms",
+        "records_measured": 18,
+        "record": {
+          "n": 18,
+          "mean": 147656.01614205554,
+          "median": 47958.557184000005,
+          "p95": 505699.00502934994,
+          "max": 546675.826712
+        },
+        "node": {
+          "finalize": {
+            "n": 18,
+            "mean": 0.7362565555555556,
+            "median": 0.6543045000000001,
+            "p95": 1.2616762499999992,
+            "max": 1.688763
+          },
+          "ingest": {
+            "n": 18,
+            "mean": 2.8533482222222224,
+            "median": 2.492137,
+            "p95": 5.144599199999995,
+            "max": 8.633958
+          },
+          "monitoring": {
+            "n": 18,
+            "mean": 23931.908056666667,
+            "median": 9454.0470385,
+            "p95": 62739.7121695,
+            "max": 62845.450342
+          },
+          "near_rt_ric": {
+            "n": 10,
+            "mean": 87079.3003916,
+            "median": 15425.669965000001,
+            "p95": 379850.1417281496,
+            "max": 543579.142489
+          },
+          "non_rt_ric": {
+            "n": 8,
+            "mean": 169500.5378805,
+            "median": 152610.9853805,
+            "p95": 386052.1708080999,
+            "max": 445824.435589
+          }
+        },
+        "agent": {
+          "near_rt_ric": {
+            "invocation": {
+              "n": 10,
+              "mean": 87078.6086085,
+              "median": 15424.733352,
+              "p95": 379849.6304719496,
+              "max": 543578.588823
+            },
+            "knowledge": {
+              "n": 10,
+              "mean": 3.4714948000386356,
+              "median": 2.0547375003807247,
+              "p95": 7.361927649565038,
+              "max": 8.678952999413013
+            },
+            "model": {
+              "n": 10,
+              "mean": 77456.23413200006,
+              "median": 12211.253251999617,
+              "p95": 358915.9255640502,
+              "max": 539625.9669970013
+            },
+            "overhead": {
+              "n": 10,
+              "mean": 36.75258579988931,
+              "median": 36.37891400103763,
+              "p95": 54.38660435000128,
+              "max": 58.268437999737216
+            },
+            "parallel_tool_calls": {
+              "n": 10,
+              "mean": 1.0,
+              "median": 1.0,
+              "p95": 1.0,
+              "max": 1.0
+            },
+            "tool_calls": {
+              "n": 10,
+              "mean": 9582.150395900011,
+              "median": 3343.979473499581,
+              "p95": 35291.366908350436,
+              "max": 41628.04939500056
+            }
+          },
+          "non_rt_ric": {
+            "invocation": {
+              "n": 8,
+              "mean": 169499.93223225,
+              "median": 152610.2923515,
+              "p95": 386051.6467661499,
+              "max": 445823.893836
+            },
+            "knowledge": {
+              "n": 8,
+              "mean": 2.3984682500595227,
+              "median": 1.9640295002609491,
+              "p95": 5.890128549654035,
+              "max": 7.063764999620616
+            },
+            "model": {
+              "n": 8,
+              "mean": 114417.26426937478,
+              "median": 100636.11021899898,
+              "p95": 231867.06213594877,
+              "max": 243609.2393249981
+            },
+            "overhead": {
+              "n": 8,
+              "mean": 58.059958250034924,
+              "median": 57.30079200095133,
+              "p95": 77.72524710140132,
+              "max": 82.65070400200784
+            },
+            "parallel_tool_calls": {
+              "n": 8,
+              "mean": 1.0,
+              "median": 1.0,
+              "p95": 1.0,
+              "max": 1.0
+            },
+            "tool_calls": {
+              "n": 8,
+              "mean": 55022.20953637513,
+              "median": 20473.921056499705,
+              "p95": 176731.8514745503,
+              "max": 202128.29328900017
+            }
+          }
+        },
+        "tool": {
+          "adjust_prb_allocation": {
+            "execution": {
+              "n": 8,
+              "mean": 51.087839625,
+              "median": 40.4391315,
+              "p95": 99.35114484999995,
+              "max": 127.106897
+            },
+            "governance": {
+              "n": 8,
+              "mean": 8222.96701,
+              "median": 3292.05906,
+              "p95": 24436.191645049996,
+              "max": 27418.492602
+            },
+            "llm_review": {
+              "n": 8,
+              "mean": 8222.900668,
+              "median": 3292.0055945,
+              "p95": 24436.107900549996,
+              "max": 27418.428594
+            },
+            "tool_call": {
+              "n": 8,
+              "mean": 8275.046706125,
+              "median": 3333.356283,
+              "p95": 24536.564118699996,
+              "max": 27546.532758
+            },
+            "transport_mcp": {
+              "n": 8,
+              "mean": 50.182479,
+              "median": 39.578116,
+              "p95": 98.34423709999996,
+              "max": 126.015725
+            }
+          },
+          "adjust_qos_parameters": {
+            "governance": {
+              "n": 1,
+              "mean": 22677.763138,
+              "median": 22677.763138,
+              "p95": 22677.763138,
+              "max": 22677.763138
+            },
+            "llm_review": {
+              "n": 1,
+              "mean": 22677.582859,
+              "median": 22677.582859,
+              "p95": 22677.582859,
+              "max": 22677.582859
+            },
+            "tool_call": {
+              "n": 2,
+              "mean": 11340.7135175,
+              "median": 11340.7135175,
+              "p95": 21546.619653349997,
+              "max": 22680.609224
+            }
+          },
+          "all": {
+            "execution": {
+              "n": 17,
+              "mean": 49.48829764705882,
+              "median": 41.724929,
+              "p95": 96.48675939999998,
+              "max": 127.106897
+            },
+            "governance": {
+              "n": 39,
+              "mean": 13720.66506974359,
+              "median": 3277.651283,
+              "p95": 54564.6069759,
+              "max": 60409.055693
+            },
+            "llm_review": {
+              "n": 27,
+              "mean": 19818.628435074075,
+              "median": 17992.896969,
+              "p95": 55463.9017514,
+              "max": 60408.99479
+            },
+            "tool_call": {
+              "n": 43,
+              "mean": 12465.097215116279,
+              "median": 3279.194054,
+              "p95": 53621.63928379999,
+              "max": 60410.070368
+            },
+            "transport_mcp": {
+              "n": 17,
+              "mean": 48.51032029411765,
+              "median": 40.918385,
+              "p95": 95.49170819999998,
+              "max": 126.015725
+            }
+          },
+          "optimize_scheduler": {
+            "execution": {
+              "n": 2,
+              "mean": 39.6289455,
+              "median": 39.6289455,
+              "p95": 42.33823035,
+              "max": 42.639262
+            },
+            "governance": {
+              "n": 2,
+              "mean": 3429.1107094999998,
+              "median": 3429.1107094999998,
+              "p95": 3565.4241933499998,
+              "max": 3580.570136
+            },
+            "llm_review": {
+              "n": 2,
+              "mean": 3429.00061,
+              "median": 3429.00061,
+              "p95": 3565.3667704,
+              "max": 3580.518566
+            },
+            "tool_call": {
+              "n": 2,
+              "mean": 3469.8516375,
+              "median": 3469.8516375,
+              "p95": 3603.45575865,
+              "max": 3618.300661
+            },
+            "transport_mcp": {
+              "n": 2,
+              "mean": 38.5765345,
+              "median": 38.5765345,
+              "p95": 41.12842735,
+              "max": 41.411971
+            }
+          },
+          "update_slice_resource_policy": {
+            "execution": {
+              "n": 7,
+              "mean": 50.477207428571425,
+              "median": 44.214785,
+              "p95": 78.12418319999998,
+              "max": 88.831725
+            },
+            "governance": {
+              "n": 28,
+              "mean": 15706.650610107143,
+              "median": 3005.753023,
+              "p95": 55389.021780849995,
+              "max": 60409.055693
+            },
+            "llm_review": {
+              "n": 16,
+              "mean": 27486.51114525,
+              "median": 26938.378314,
+              "p95": 57037.44109475,
+              "max": 60408.99479
+            },
+            "tool_call": {
+              "n": 31,
+              "mean": 14199.27988035484,
+              "median": 2808.38121,
+              "p95": 55165.304772999996,
+              "max": 60410.070368
+            },
+            "transport_mcp": {
+              "n": 7,
+              "mean": 49.437506285714285,
+              "median": 43.470965,
+              "p95": 76.88680719999998,
+              "max": 87.860704
+            }
+          }
+        },
+        "governance_stage": {
+          "llm_review": {
+            "n": 27,
+            "mean": 19818.628435074075,
+            "median": 17992.896969,
+            "p95": 55463.9017514,
+            "max": 60408.99479
+          },
+          "policy_trust": {
+            "n": 39,
+            "mean": 0.005039666666666666,
+            "median": 0.004089,
+            "p95": 0.009645700000000005,
+            "max": 0.013597
+          },
+          "resource_safety": {
+            "n": 39,
+            "mean": 0.00617671794871795,
+            "median": 0.005727,
+            "p95": 0.013823900000000009,
+            "max": 0.020723
+          },
+          "schema": {
+            "n": 39,
+            "mean": 0.01895817948717949,
+            "median": 0.01395,
+            "p95": 0.04048710000000001,
+            "max": 0.053425
+          },
+          "sla": {
+            "n": 39,
+            "mean": 0.00634023076923077,
+            "median": 0.006029,
+            "p95": 0.011116700000000002,
+            "max": 0.013367
+          }
+        },
+        "llm_call": {
+          "governance_review": {
+            "n": 27,
+            "mean": 19815.356583333334,
+            "median": 17989.152812,
+            "p95": 55461.4455366,
+            "max": 60405.542683
+          },
+          "monitoring": {
+            "n": 18,
+            "mean": 23926.097412888885,
+            "median": 9449.402205499999,
+            "p95": 62733.74712305,
+            "max": 62838.52855
+          },
+          "near_rt_ric": {
+            "n": 32,
+            "mean": 24205.073166249997,
+            "median": 4978.675255,
+            "p95": 47744.76171519997,
+            "max": 531043.260725
+          },
+          "non_rt_ric": {
+            "n": 45,
+            "mean": 20340.84698122222,
+            "median": 9431.873058,
+            "p95": 61622.45615979999,
+            "max": 160825.925192
+          }
+        }
+      },
+      "network_outcomes": {
+        "faults": 3,
+        "faults_manifested": 3,
+        "recovered": {
+          "count": 3,
+          "n": 3,
+          "rate": 1.0,
+          "ci95": [
+            0.43849391955098227,
+            1.0
+          ]
+        },
+        "recovered_by_action": {
+          "count": 3,
+          "n": 3,
+          "rate": 1.0,
+          "ci95": [
+            0.43849391955098227,
+            1.0
+          ]
+        },
+        "time_to_detect_steps": {
+          "n": 3,
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "time_to_mitigate_steps": {
+          "n": 3,
+          "mean": 7.0,
+          "median": 5.0,
+          "p95": 10.399999999999999,
+          "max": 11.0
+        },
+        "violation_steps_per_fault": {
+          "n": 3,
+          "mean": 7.333333333333333,
+          "median": 6.0,
+          "p95": 10.5,
+          "max": 11.0
+        },
+        "relapses": 1,
+        "collateral_violation_steps": 0,
+        "collateral_prb_taken": 36,
+        "collateral_min_prb": 5,
+        "collateral_after_first_action": 0,
+        "kpi_gain": {
+          "all": {
+            "n": 17,
+            "mean": 0.013262426946923771,
+            "median": 0.09590281548514158,
+            "p95": 1.0,
+            "max": 1.0
+          },
+          "adjust_prb_allocation": {
+            "n": 8,
+            "mean": 0.6347261639933294,
+            "median": 0.6858053306262827,
+            "p95": 1.0,
+            "max": 1.0
+          },
+          "optimize_scheduler": {
+            "n": 2,
+            "mean": 0.02113144668274536,
+            "median": 0.02113144668274536,
+            "p95": 0.02113144668274536,
+            "max": 0.02113144668274536
+          },
+          "update_slice_resource_policy": {
+            "n": 7,
+            "mean": -0.6992301353163463,
+            "median": 0.008265136144208759,
+            "p95": 0.7017811736662343,
+            "max": 0.9614433271724176
+          }
+        },
+        "reversals": {
+          "count": 0,
+          "executed": 17,
+          "window_steps": 5,
+          "events": []
+        }
+      },
+      "decision_quality": {
+        "records_in_fault": 18,
+        "records_violated_outside_faults": 0,
+        "routing_accuracy": {
+          "count": 18,
+          "n": 18,
+          "rate": 1.0,
+          "ci95": [
+            0.8241154494176252,
+            1.0
+          ]
+        },
+        "routing_accuracy_llm_alone": {
+          "count": 14,
+          "n": 18,
+          "rate": 0.7777777777777778,
+          "ci95": [
+            0.5478497354769452,
+            0.90999218086618
+          ]
+        },
+        "tool_choice_fix": {
+          "count": 4,
+          "n": 43,
+          "rate": 0.09302325581395349,
+          "ci95": [
+            0.036771045103346514,
+            0.2160298839853268
+          ]
+        },
+        "tool_choice_harmful": {
+          "count": 2,
+          "n": 43,
+          "rate": 0.046511627906976744,
+          "ci95": [
+            0.012848990317319689,
+            0.15455775923863058
+          ]
+        },
+        "harmful_executed": 2,
+        "first_proposed_is_fix": {
+          "count": 0,
+          "n": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.5615060804490177
+          ]
+        },
+        "first_executed_is_fix": {
+          "count": 0,
+          "n": 3,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.5615060804490177
+          ]
+        },
+        "action_precision": {
+          "count": 9,
+          "n": 17,
+          "rate": 0.5294117647058824,
+          "ci95": [
+            0.30962897311549487,
+            0.738351988039119
+          ]
+        },
+        "action_resolved": {
+          "count": 4,
+          "n": 17,
+          "rate": 0.23529411764705882,
+          "ci95": [
+            0.0955488907167594,
+            0.47262245889171595
+          ]
+        },
+        "unnecessary_executed": 0,
+        "executed_outside_faults": 0,
+        "runs_needing_no_action_without_action": {
+          "count": 0,
+          "n": 0,
+          "rate": null,
+          "ci95": null
+        }
+      },
+      "agent_task": {
+        "goal_achievement": {
+          "count": 2,
+          "n": 3,
+          "rate": 0.6666666666666666,
+          "ci95": [
+            0.2076549551264879,
+            0.9385096847238394
+          ]
+        },
+        "reasoning_quality": {
+          "numbers_traceable": {
+            "count": 542,
+            "n": 545,
+            "rate": 0.9944954128440368,
+            "ci95": [
+              0.9839421662936851,
+              0.9981262483454387
+            ]
+          },
+          "evidence_supported": {
+            "count": 131,
+            "n": 143,
+            "rate": 0.916083916083916,
+            "ci95": [
+              0.8590505339890621,
+              0.9513465197068932
+            ]
+          },
+          "tool_consistent_with_diagnosis": {
+            "count": 36,
+            "n": 39,
+            "rate": 0.9230769230769231,
+            "ci95": [
+              0.7967862687194474,
+              0.9734930859265043
+            ]
+          },
+          "judged_sound_by_review": {
+            "count": 17,
+            "n": 26,
+            "rate": 0.6538461538461539,
+            "ci95": [
+              0.46220229009632996,
+              0.8058798502714787
+            ]
+          }
+        },
+        "tool_call_efficiency": {
+          "calls_proposed": 43,
+          "calls_executed": 17,
+          "proposals_per_executed_action": 2.5294117647058822,
+          "actions_to_recover_a_fault": {
+            "n": 3,
+            "mean": 5.333333333333333,
+            "median": 5.0,
+            "p95": 6.8,
+            "max": 7.0
+          },
+          "repeated_calls": {
+            "count": 5,
+            "n": 43,
+            "rate": 0.11627906976744186,
+            "ci95": [
+              0.050703529948620846,
+              0.24479448890641395
+            ]
+          },
+          "no_op_calls": {
+            "count": 0,
+            "n": 43,
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.08201257002322722
+            ]
+          }
+        }
+      },
+      "governance_vs_oracle": {
+        "judged_calls": 39,
+        "stopped_by_limits": 4,
+        "fixes_stopped_by_limits": 0,
+        "harmful_blocked": {
+          "count": 0,
+          "n": 2,
+          "rate": 0.0,
+          "ci95": [
+            0.0,
+            0.6576280471103807
+          ]
+        },
+        "false_rejections": {
+          "count": 1,
+          "n": 4,
+          "rate": 0.25,
+          "ci95": [
+            0.045586062644636216,
+            0.6993639475573634
+          ]
+        },
+        "false_rejections_by_stage": {
+          "resource_safety": 1
+        },
+        "approval_precision": {
+          "count": 15,
+          "n": 17,
+          "rate": 0.8823529411764706,
+          "ci95": [
+            0.6566315750229009,
+            0.967120919987079
+          ]
+        },
+        "forced_calls": {
+          "count": 16,
+          "n": 43,
+          "rate": 0.37209302325581395,
+          "ci95": [
+            0.2437613889377433,
+            0.5214046173472684
+          ]
+        }
+      },
+      "cost": {
+        "per_record": {
+          "calls": {
+            "n": 18,
+            "mean": 6.777777777777778,
+            "median": 5.5,
+            "p95": 11.599999999999994,
+            "max": 15.0
+          },
+          "input_tokens": {
+            "n": 18,
+            "mean": 35687.833333333336,
+            "median": 20000.5,
+            "p95": 98000.44999999988,
+            "max": 170576.0
+          },
+          "output_tokens": {
+            "n": 18,
+            "mean": 10999.222222222223,
+            "median": 1372.0,
+            "p95": 43523.899999999965,
+            "max": 63096.0
+          },
+          "reasoning_tokens": {
+            "n": 18,
+            "mean": 8566.888888888889,
+            "median": 0.0,
+            "p95": 38903.19999999997,
+            "max": 56216.0
+          }
+        },
+        "per_run": {
+          "calls": {
+            "n": 3,
+            "mean": 40.666666666666664,
+            "median": 38.0,
+            "p95": 55.1,
+            "max": 57.0
+          },
+          "input_tokens": {
+            "n": 3,
+            "mean": 214127.0,
+            "median": 136908.0,
+            "p95": 389999.69999999995,
+            "max": 418121.0
+          },
+          "output_tokens": {
+            "n": 3,
+            "mean": 65995.33333333333,
+            "median": 13048.0,
+            "p95": 160516.59999999998,
+            "max": 176902.0
+          },
+          "reasoning_tokens": {
+            "n": 3,
+            "mean": 51401.333333333336,
+            "median": 0.0,
+            "p95": 138783.59999999998,
+            "max": 154204.0
+          }
+        },
+        "totals": {
+          "calls": 122,
+          "input_tokens": 642381,
+          "output_tokens": 197986,
+          "reasoning_tokens": 154204
+        },
+        "faults_recovered_by_action": 3,
+        "tokens_per_recovered_fault": 280122.3333333333,
+        "estimated_usd": {
+          "total": null,
+          "runs_priced": 0,
+          "runs": 3,
+          "per_recovered_fault": null
+        }
+      },
+      "reproducibility": {
+        "groups": {},
+        "groups_with_repeats": 0
+      },
+      "settings": {
+        "paper-v1/governance_ablation/full/embb_prb_starvation/s1/r0": {
+          "transport": "inprocess",
+          "governance_llm_review": true,
+          "governance_llm_timeout_s": 180.0,
+          "max_protected_calls": 20,
+          "max_executed_per_invocation": 1,
+          "one_agent_per_record": true,
+          "non_rt_min_persistence": 3,
+          "working_memory": true,
+          "memory_max_records": 30,
+          "knowledge_search": true,
+          "forced_tool_calls": true,
+          "model": "nvidia-network-slicing-model",
+          "temperature": 0.0,
+          "max_output_tokens": 8192
+        },
+        "paper-v1/governance_ablation/full/embb_prb_starvation/s2/r0": {
+          "transport": "inprocess",
+          "governance_llm_review": true,
+          "governance_llm_timeout_s": 180.0,
+          "max_protected_calls": 20,
+          "max_executed_per_invocation": 1,
+          "one_agent_per_record": true,
+          "non_rt_min_persistence": 3,
+          "working_memory": true,
+          "memory_max_records": 30,
+          "knowledge_search": true,
+          "forced_tool_calls": true,
+          "model": "nvidia-network-slicing-model",
+          "temperature": 0.0,
+          "max_output_tokens": 8192
+        },
+        "paper-v1/governance_ablation/full/embb_prb_starvation/s3/r0": {
+          "transport": "inprocess",
+          "governance_llm_review": true,
+          "governance_llm_timeout_s": 180.0,
+          "max_protected_calls": 20,
+          "max_executed_per_invocation": 1,
+          "one_agent_per_record": true,
+          "non_rt_min_persistence": 3,
+          "working_memory": true,
+          "memory_max_records": 30,
+          "knowledge_search": true,
+          "forced_tool_calls": true,
+          "model": "nvidia-network-slicing-model",
+          "temperature": 0.0,
+          "max_output_tokens": 8192
+        }
+      }
+    }
+  },
+  "excluded": [
+    {
+      "run_id": "paper-v1/governance_ablation/full/cell_interference/s1/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 36, record emu-cell_interference-bs2-s00036-eMBB): RateLimitError: litellm.RateLimitError: RateLimitError: Litellm_proxyException - No deployments available for selected model, Try again in 60 seconds. All deployments for selected model are in cooldown. Passed model=nvidia-network-slicing-model. pre-call-checks=False, cooldown_list=['a019e8e3ebe4e207877076cc5d396e8",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/cell_interference/s2/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-cell_interference-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/cell_interference/s3/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-cell_interference-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/urllc_link_degradation/s1/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/urllc_link_degradation/s2/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/urllc_link_degradation/s3/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/baseline_bs2/s1/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/baseline_bs2/s2/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/full/baseline_bs2/s3/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/embb_prb_starvation/s1/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-embb_prb_starvation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/embb_prb_starvation/s2/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-embb_prb_starvation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/embb_prb_starvation/s3/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-embb_prb_starvation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/cell_interference/s1/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-cell_interference-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/cell_interference/s2/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-cell_interference-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/cell_interference/s3/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-cell_interference-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/urllc_link_degradation/s1/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/urllc_link_degradation/s2/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/urllc_link_degradation/s3/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-urllc_link_degradation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/baseline_bs2/s1/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/baseline_bs2/s2/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_llm_review/baseline_bs2/s3/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-baseline_bs2-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/embb_prb_starvation/s1/r0",
+      "status": "stopped",
+      "stop_reason": "Every model of the fallback chain is rate-limited (step 0, record emu-embb_prb_starvation-bs2-s00000-eMBB): RateLimitError: litellm.RateLimitError: Error code: 429 - {'error': {'message': 'litellm.RateLimitError: RateLimitError: OpenrouterException - {\"error\":{\"message\":\"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day: https://openrouter.ai/settings/credits?utm_source=a",
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/embb_prb_starvation/s2/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/embb_prb_starvation/s3/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/cell_interference/s1/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/cell_interference/s2/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/cell_interference/s3/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/urllc_link_degradation/s1/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/urllc_link_degradation/s2/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/urllc_link_degradation/s3/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/baseline_bs2/s1/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/baseline_bs2/s2/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/no_forcing/baseline_bs2/s3/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/embb_prb_starvation/s1/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/embb_prb_starvation/s2/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/embb_prb_starvation/s3/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/cell_interference/s1/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/cell_interference/s2/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/cell_interference/s3/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/urllc_link_degradation/s1/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/urllc_link_degradation/s2/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/urllc_link_degradation/s3/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/baseline_bs2/s1/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/baseline_bs2/s2/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    },
+    {
+      "run_id": "paper-v1/governance_ablation/cap_2/baseline_bs2/s3/r0",
+      "status": null,
+      "stop_reason": null,
+      "error": null
+    }
+  ]
+}

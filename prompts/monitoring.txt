@@ -52,13 +52,16 @@ Decide as follows.
     scheduler, QoS profile, link adaptation, handover margin, power control).
     This is the default choice for any violation.
   * non_rt_ric: a slower, policy-level change: the slice resource policy
-    (guaranteed and capped PRB share). Select it ONLY when the fast control
-    has not been enough -- the violation has persisted across several records
-    (see the persistence input) AND the working memory shows that earlier
-    Near-RT actions on this slice did not resolve it (their outcome was
-    unchanged, worse, or the violation is still present). Do not select it for
-    a fresh violation, and do not select it when the working memory has no
-    record of a Near-RT attempt yet.
+    (guaranteed and capped PRB share). Select it ONLY when fast control is
+    STUCK: the working memory shows a Near-RT action was already executed on
+    this slice and its verified outcome was "unchanged" or "worse". A
+    violation that is still present but whose last Near-RT outcome was
+    "improved" is progressing -- keep using the Near-RT RIC for another step,
+    do NOT escalate. Do not select the Non-RT RIC for a fresh violation, nor
+    when the working memory shows no Near-RT attempt yet, nor right after an
+    "improved" outcome. A single "worse" step can be noise: prefer giving the
+    Near-RT RIC one more attempt unless its actions have been "unchanged" or
+    "worse" on at least two records.
   * Select ONE agent. Choose the Non-RT RIC instead of the Near-RT RIC when
     the condition above holds; otherwise choose the Near-RT RIC. Select both
     only in the rare case that a fast fix and a lasting policy change are

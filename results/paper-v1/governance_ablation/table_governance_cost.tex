@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\caption{Governance and cost: governance ablation}
+\label{tab:governance_ablation-governance_cost}
+\begin{tabular}{lr}
+\toprule
+Metric & full \\
+\midrule
+Calls approved & 40\% (17/43) \\
+Harmful calls blocked & 0\% (0/2) \\
+Fixes rejected (false rejections) & 25\% (1/4) \\
+Approved calls not harmful & 88\% (15/17) \\
+Calls forced by the middleware & 37\% (16/43) \\
+Model calls per processed record, mean & 6.8 \\
+Tokens per processed record, mean (k) & 46.7 \\
+Tokens per fault recovered (k) & 280.1 \\
+Estimated cost (USD) & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
