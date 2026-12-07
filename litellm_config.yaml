@@ -44,11 +44,18 @@ model_list:
       model: openai/gpt-oss-120b
       api_base: os.environ/AZURE_API_BASE
       api_key: os.environ/AZURE_API_KEY
+      tpm: 100000
+  # Llama 3.3 70B has only 20,000 tokens/min of quota (infra reviewer_capacity),
+  # far tighter than the agents' 100k. It has no fallback chain (a different
+  # family would defeat the point of a distinct reviewer), so on a 429 the
+  # gateway must wait out the per-minute reset and retry (num_retries below),
+  # not fall back. tpm marks its budget for the router.
   - model_name: azure-reviewer-model
     litellm_params:
       model: openai/Llama-3.3-70B-Instruct
       api_base: os.environ/AZURE_API_BASE
       api_key: os.environ/AZURE_API_KEY
+      tpm: 20000
 
 # MCP gateway: the RIC action tools (ric_tools/server.py, one server per role).
 # The agents connect to {LITELLM_API_BASE}/<server>/mcp with the LiteLLM key,
@@ -84,8 +91,13 @@ general_settings:
 # run stops (src/core/llm.py, PROVIDER_GUARD). The model that answered each
 # record is stored with it (records.models in MongoDB).
 router_settings:
-  num_retries: 2 # per model, with backoff, before falling back
-  allowed_fails: 1 # failures per minute before a model is cooled down
+  num_retries: 5 # per model, with backoff that honours the 429 Retry-After,
+  # before falling back. Raised from 2 so a reviewer 429 (Llama's 20k/min quota)
+  # is retried across the per-minute reset instead of stopping the run: the
+  # reviewer has no fallback chain, so these retries are its only way to wait
+  # out a rate limit.
+  respect_retry_after: true # sleep the 429 Retry-After the provider sends
+  allowed_fails: 3 # failures per minute before a model is cooled down
   cooldown_time: 60 # seconds a failing model is skipped
   # Each chain moves to another provider first, so one provider's outage or
   # rate limit does not stop the run.
@@ -123,7 +135,7 @@ agents:
       url: http://127.0.0.1:8301
       version: "0.1.0"
       protocolVersion: "1.0"
-      capabilities: {streaming: false}
+      capabilities: { streaming: false }
       defaultInputModes: [application/json]
       defaultOutputModes: [application/json]
       skills:
@@ -138,7 +150,7 @@ agents:
       url: http://127.0.0.1:8302
       version: "0.1.0"
       protocolVersion: "1.0"
-      capabilities: {streaming: false}
+      capabilities: { streaming: false }
       defaultInputModes: [application/json]
       defaultOutputModes: [application/json]
       skills:

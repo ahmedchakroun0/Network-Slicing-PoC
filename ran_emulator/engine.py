@@ -494,9 +494,37 @@ class Emulator:
         if not within_policies(cell.split, policies):
             try:
                 target = snap(cell.split, None, None, policies, self.scenario.min_slice_prb)
-            except ValueError as exc:
-                self._check("policy", cell_id, args, str(exc))
-                raise
+            except ValueError:
+                # In-range (so governance-approved) but infeasible: the requested
+                # policy cannot be satisfied together with the other slices'
+                # guaranteed minimums. Reject it gracefully with feedback instead
+                # of failing the record -- the policy is NOT applied, the agent
+                # learns the ceiling and can hold. Mirrors set_prb's capped path.
+                max_split = snap(cell.split, slice_id, float(CELL_PRB), cell.policies(),
+                                 self.scenario.min_slice_prb)
+                max_grantable_pct = round(max_split.of(slice_id) * 100 / CELL_PRB, 1)
+                current = (
+                    None
+                    if ctl.policy is None
+                    else {"min_prb_ratio_pct": ctl.policy[0], "max_prb_ratio_pct": ctl.policy[1]}
+                )
+                return self._result(
+                    "policy",
+                    cell,
+                    slice_id,
+                    current,
+                    current,
+                    note=(
+                        f"policy not applied: min_prb_ratio_pct={min_prb_ratio_pct}% is "
+                        f"infeasible -- the other slices' guaranteed minimums leave at most "
+                        f"{max_grantable_pct}% for {slice_id}; lower the minimum to apply a "
+                        f"policy"
+                    ),
+                    applied=False,
+                    feasible=False,
+                    max_grantable_pct=max_grantable_pct,
+                    prb=cell.split.as_dict(),
+                )
             before = cell.split.as_dict()
             switch_note = self._switch(cell, cell.scheduler, target)
             note = "; ".join(
@@ -518,6 +546,8 @@ class Emulator:
             else {"min_prb_ratio_pct": previous[0], "max_prb_ratio_pct": previous[1]},
             {"min_prb_ratio_pct": ctl.policy[0], "max_prb_ratio_pct": ctl.policy[1]},
             note,
+            applied=True,
+            feasible=True,
             prb=cell.split.as_dict(),
         )
 

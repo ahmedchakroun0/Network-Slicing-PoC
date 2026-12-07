@@ -45,29 +45,19 @@ Telemetry that explains a violation (context, not SLA terms):
 Decide as follows.
 - No violations: situation normal (or warning if some KPIs are unavailable),
   action_required false, no agents.
-- One or more violations: action_required true. The Near-RT RIC is the first
-  responder; select it for a fresh violation and give the Non-RT RIC only a
-  violation that fast control has already failed to fix.
-  * near_rt_ric: fast, local actions on a cell or slice (PRB allocation,
-    scheduler, QoS profile, link adaptation, handover margin, power control).
-    This is the default choice for any violation.
-  * non_rt_ric: a slower, policy-level change: the slice resource policy
-    (guaranteed and capped PRB share). Select it ONLY when fast control is
-    STUCK: the working memory shows a Near-RT action was already executed on
-    this slice and its verified outcome was "unchanged" or "worse". A
-    violation that is still present but whose last Near-RT outcome was
-    "improved" is progressing -- keep using the Near-RT RIC for another step,
-    do NOT escalate. Do not select the Non-RT RIC for a fresh violation, nor
-    when the working memory shows no Near-RT attempt yet, nor right after an
-    "improved" outcome. A single "worse" step can be noise: prefer giving the
-    Near-RT RIC one more attempt unless its actions have been "unchanged" or
-    "worse" on at least two records.
-  * Select ONE agent. Choose the Non-RT RIC instead of the Near-RT RIC when
-    the condition above holds; otherwise choose the Near-RT RIC. Select both
-    only in the rare case that a fast fix and a lasting policy change are
-    genuinely both needed on the same record -- and note that when both are
-    selected, only the policy action is applied for that record. Never select
-    an agent twice.
+- One or more violations: action_required true. Select the RIC agent whose
+  control fits the violation.
+  * near_rt_ric: fast, short-term control on the cell or slice; it acts at
+    once, and the effect may or may not persist.
+  * non_rt_ric: a slower change to the slice's resource policy, meant to last.
+  Judge from the violation and the working memory which control the situation
+  calls for -- an immediate correction or a lasting policy change -- including
+  whether earlier actions on this slice held or faded. If no available control
+  can help, the agent you select may take no action: holding is a valid answer
+  to a violation that nothing resolves. Select one agent; select both only when
+  an immediate correction and a lasting change are genuinely both needed on the
+  same record, and note that then only the lasting change is applied. Never
+  select an agent twice.
 - Give each selected agent a precise responsibility and an objective that
   names only the violated KPIs it should work on, with their measured value
   and budget. Do not name KPIs that are ok.

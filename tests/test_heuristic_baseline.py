@@ -14,18 +14,22 @@ from tests.test_end_to_end import closed_loop, services  # noqa: F401 (fixtures)
 
 
 def _invocation(agent: str, *, share: float, util: float, spare: float,
-                violations=("throughput",), controls=None) -> dict:
+                violations=("throughput",), controls=None, cqi=None,
+                slice_id="eMBB") -> dict:
     kpis = {
         "throughput": {"measured": 2.7, "budget": 3.6, "unit": "Mbps", "bound": "min"},
         "queueing_delay": {"measured": 300.0, "budget": 100.0, "unit": "ms", "bound": "max"},
     }
+    state = {"slice_prb_share_pct": share, "prb_utilisation": util,
+             "cell_prb": 100.0, "cell_spare_prb": spare}
+    if cqi is not None:
+        state["dl_cqi"] = cqi
     return {
         "agent": agent,
         "context": {
-            "target": "bs2", "slice_id": "eMBB",
+            "target": "bs2", "slice_id": slice_id,
             "sla_analysis": {"violations": list(violations), "kpis": kpis},
-            "slice_state": {"slice_prb_share_pct": share, "prb_utilisation": util,
-                            "cell_prb": 100.0, "cell_spare_prb": spare},
+            "slice_state": state,
             "active_controls": controls or {},
         },
     }
@@ -48,7 +52,75 @@ def test_near_rt_respects_the_spare_prbs_of_the_cell():
 def test_near_rt_falls_back_to_qos_when_no_prbs_are_free():
     tool, args = decide_action(_invocation("near_rt_ric", share=60.0, util=1.0, spare=0.0))
     assert tool == "adjust_qos_parameters"
-    assert args["priority_level"] == 4                 # borrow idle PRBs
+    assert args["priority_level"] == 3                 # served first, borrows idle PRBs
+
+
+# General rules: the cause is diagnosed from the telemetry (CQI, utilisation,
+# which KPI is violated), never from the scenario.
+
+def test_delay_only_on_a_good_link_raises_priority_not_prbs():
+    # A demand burst: throughput budget met, queue grows. More PRBs would move
+    # the cell to another split; scheduling priority is the contention lever.
+    tool, args = decide_action(_invocation(
+        "near_rt_ric", share=36.0, util=1.0, spare=12.0, cqi=8.0,
+        violations=("queueing_delay",)))
+    assert tool == "adjust_qos_parameters" and args["priority_level"] == 3
+
+
+def test_degraded_link_with_delay_only_makes_the_link_robust():
+    # Retransmissions on a degraded link (not PRB-saturated): back the MCS off.
+    tool, args = decide_action(_invocation(
+        "near_rt_ric", share=22.0, util=0.65, spare=4.0, cqi=4.5,
+        violations=("queueing_delay",), slice_id="URLLC"))
+    assert tool == "adjust_link_adaptation"
+    assert args["mcs_offset"] <= -2 and args["target_bler"] <= 0.02
+    assert args["slice_id"] == "URLLC"
+
+
+def test_degraded_link_with_lost_throughput_raises_power():
+    # Interference or coverage loss: a cell-wide power boost.
+    tool, args = decide_action(_invocation(
+        "near_rt_ric", share=36.0, util=1.0, spare=10.0, cqi=5.0,
+        violations=("throughput", "queueing_delay")))
+    assert tool == "adjust_power_control" and args["power_offset_db"] == 6.0
+    assert "slice_id" not in args                       # cell-wide control
+
+
+def test_degraded_link_on_a_saturated_slice_raises_power():
+    tool, _ = decide_action(_invocation(
+        "near_rt_ric", share=22.0, util=1.0, spare=0.0, cqi=1.0,
+        violations=("queueing_delay",), slice_id="URLLC"))
+    assert tool == "adjust_power_control"
+
+
+def test_non_rt_holds_on_a_radio_problem():
+    tool, args = decide_action(_invocation(
+        "non_rt_ric", share=36.0, util=1.0, spare=10.0, cqi=5.0))
+    assert tool is None and "radio" in args["reason"]
+
+
+def test_near_rt_holds_when_its_control_is_already_in_force():
+    tool, _ = decide_action(_invocation(
+        "near_rt_ric", share=22.0, util=0.65, spare=4.0, cqi=4.5,
+        violations=("queueing_delay",),
+        controls={"mcs_offset": -2, "target_bler": 0.01}))
+    assert tool is None
+    tool, _ = decide_action(_invocation(
+        "near_rt_ric", share=36.0, util=1.0, spare=10.0, cqi=5.0,
+        controls={"power_offset_db": 6.0}))
+    assert tool is None
+    tool, _ = decide_action(_invocation(
+        "near_rt_ric", share=60.0, util=1.0, spare=0.0, controls={"priority_level": 3}))
+    assert tool is None
+
+
+def test_non_rt_holds_when_the_same_policy_is_in_force():
+    tool, args = decide_action(_invocation("non_rt_ric", share=40.0, util=1.0, spare=30.0))
+    low, high = args["min_prb_ratio_pct"], args["max_prb_ratio_pct"]
+    tool, _ = decide_action(_invocation(
+        "non_rt_ric", share=40.0, util=1.0, spare=30.0,
+        controls={"policy_min": low, "policy_max": high}))
+    assert tool is None
 
 
 def test_near_rt_stays_within_the_slice_policy_in_force():

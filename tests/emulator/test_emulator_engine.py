@@ -123,9 +123,24 @@ def test_policy_moves_a_split_that_breaks_it(bank, make_scenario):
     assert out["prb"]["eMBB"] >= 30 and "violated the policy" in out["note"]
     # Later PRB actions are snapped inside the policy...
     assert emu.set_prb("bs2", "eMBB", 12)["current"]["eMBB"] >= 30
-    # ...and a policy no recorded split can satisfy is refused.
-    with pytest.raises(ControlError):
-        emu.set_policy("bs2", "URLLC", 80, 100)
+
+
+def test_in_range_but_infeasible_policy_is_rejected_with_feedback_not_raised(
+    bank, make_scenario
+):
+    # An in-range policy (so governance-approved) that no recorded split can
+    # satisfy together with the other slices' minimums must NOT crash the record:
+    # it is rejected gracefully with feedback and left unapplied. Regression for
+    # the embb_demand_surge_severe failures where min_prb_ratio_pct=80 errored.
+    emu = Emulator(bank, make_scenario(tr=9))
+    emu.set_policy("bs2", "eMBB", 60, 90)  # eMBB already guaranteed 60 %
+    out = emu.set_policy("bs2", "URLLC", 80, 100)  # 60 + 80 > 100: infeasible
+    assert out["feasible"] is False and out["applied"] is False
+    assert out["previous"] == out["current"]  # URLLC policy left unchanged
+    assert "infeasible" in out["note"] and "max_grantable_pct" in out
+    assert emu.violations == []  # not logged as a control violation
+    # the feasible eMBB policy set just before is untouched
+    assert emu.cells["bs2"].slices["eMBB"].policy == (60.0, 90.0)
 
 
 def test_same_seed_same_trajectory(bank, make_scenario):
