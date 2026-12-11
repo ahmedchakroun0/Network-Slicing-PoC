@@ -1,0 +1,2 @@
+run_id,cell_id,slice_id,cause,from_step,until_step,first_violation,detected,mitigated,time_to_detect,time_to_mitigate,violation_steps,relapses,manifested,recovered,recovered_by_action,self_recovers,actions_executed,run_end
+embb_demand_surge-llm,bs2,eMBB,demand_surge,30,150,30,30,38,0,8,10,2,True,True,True,False,5,299

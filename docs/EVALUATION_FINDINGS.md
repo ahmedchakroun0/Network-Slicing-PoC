@@ -1,6 +1,6 @@
 # Evaluation Findings — LLM Agentic RIC vs Heuristic Baseline
 
-_Decision log and results for the network-slicing PoC. Updated 2026-12-07._
+_Decision log and results for the network-slicing PoC. Updated 2026-12-08._
 
 This document records **what we compared, the decisions we made, and what the
 runs showed**, so the reasoning behind the numbers is not lost between sessions.
@@ -125,13 +125,13 @@ must be re-run for a matched comparison. Tests: `tests/test_heuristic_baseline.p
 
 ## 3. Results
 
-Four scenarios, each as an LLM + heuristic pair. All runs: a2a transport,
+Six scenarios, each as an LLM + heuristic pair. All runs: a2a transport,
 `governance_llm_review=true`, `forced_tool_calls=false`, `knowledge_search=false`,
 temp 0, 300 steps, none stopped early, 0 failed records except
 `embb_demand_surge_severe-llm` (16, see D5).
 
 > **Heuristic version.** 3a–3c were run with the original PRB-only heuristic
-> (before D6); 3d with the general one. Re-run the 3a–3c heuristic arms before
+> (before D6); 3d–3f with the general one. Re-run the 3a–3c heuristic arms before
 > comparing scenarios against each other.
 
 ### 3a. cell_interference_multislice (compound, radio-interference fault)
@@ -394,6 +394,111 @@ actions, 20 URLLC violation steps and 269 eMBB violation records it caused, at
 ~700× the tokens. This is the first comparison where both controllers can solve
 the fault, so it is a fair one.
 
+### 3e. embb_demand_surge (eMBB demand ×1.2, fixable)
+
+Runs: `embb_demand_surge-llm`, `...-heuristic` (general heuristic). eMBB demand
+rises ×1.2 from step 30 to 150; only eMBB queueing delay is violated. Oracle fixes:
+eMBB QoS priority ≤ 3, or power ≥ +2 dB. More PRB cannot fix it (even the largest
+recorded eMBB split, 42 PRB, is too small).
+
+| Metric | **LLM** | **Heuristic** | Better |
+|---|---|---|---|
+| Violation records | **10** | 54 | LLM |
+| Fault recovered by action | ✅ (step 49) | ✅ (step 82) | both |
+| Time to mitigate | **19 steps** | 52 steps | LLM |
+| Proposals / executed | 9 / 6 | **2 / 2** | Heuristic |
+| Actions before the fix | 5 | 1 | Heuristic |
+| Harmful tool choices | 0 | 0 | tie |
+| Executed → "worse" | 1 (PRB 80 %) | 0 | Heuristic |
+| KPI gain (mean) | +0.33 | +0.51 | Heuristic |
+| Violation steps after the fault | 0 | 0 | tie |
+| Routing accuracy | 0.70 | 0.89 | Heuristic run |
+| Input tokens | **105k** | 142k | LLM |
+| Mean latency / record | 24.0 s | **10.3 s** | Heuristic |
+
+**What happened.**
+- **LLM.** Non-RT tried eMBB policy minimums of 70–80 %. Near-RT then tried
+  priority 4, PRB 80 % (worse), and priority 3 at step 49, which fixed it. It took
+  some trial and error, but nothing harmful and nothing was left behind.
+- **Heuristic.** Non-RT set an eMBB minimum of 72 % at step 30. That equals
+  eMBB's current share, so nothing changed. Non-RT then held on every record,
+  correctly, because the policy was already in force. Near-RT applied priority 3
+  at step 82 and fixed the fault in one action.
+- **Why it took 52 steps.** Monitoring selected *both* RICs on most records. With
+  `one_agent_per_record` ([agents/record_workflow.py](../agents/record_workflow.py)),
+  only Non-RT runs then. Near-RT ran only on records where monitoring picked it
+  alone; step 82 was the first.
+
+**Verdict (3e).** LLM on outcome (10 vs 54 violation records, 19 vs 52 steps to
+mitigate). The heuristic was cleaner per action (one wasted action against the
+LLM's four, no "worse" outcome), but its delay came from routing, not its rules
+(O9). This is the first scenario where the LLM left no lasting damage behind.
+
+### 3f. cell_interference (−6 dB cell SINR, fixable by power)
+
+Runs: `cell_interference-llm` (re-run with `--force` after an interrupted first
+attempt), `...-heuristic` (general heuristic). Interference lowers bs2's SINR by
+6 dB from step 30 to 120. eMBB loses throughput and delay. The only fix is power
++6 dB, which compensates the loss exactly. Harmful: power ≤ −4 dB.
+
+| Metric | **LLM** | **Heuristic** | Better |
+|---|---|---|---|
+| Violation records | 107 | **92** | Heuristic |
+| Fault recovered by action | ❌ (self-cleared at 120) | ❌ (self-cleared at 120) | tie |
+| Fix proposed | 0/44 (power +1, +2, +4 only) | 0/2 | tie |
+| Violation steps after the fault | 17 | **2** | Heuristic |
+| Proposals / executed | 44 / 31 | 2 / 1 | — |
+| Executed → "worse" | 16 | 0 | Heuristic |
+| Harmful tool choices | 0 | 0 | tie |
+| KPI gain (mean) | −0.01 | +0.93 (1 action, after the fault) | — |
+| Reversals | 3 | 0 | — |
+| Governance rejections | 13 (10 resource_safety, 3 review) | 1 (review) | — |
+| Routing accuracy | 0.82 | 0.78 | ~tie |
+| Input tokens | 1.00M | **0.22M** | Heuristic |
+| Mean latency / record | 23.6 s | **7.8 s** | Heuristic |
+
+**Why the heuristic did nothing.**
+- Monitoring selected Non-RT on *every* heuristic violation record: alone 20
+  times, together with Near-RT 72 times.
+- With `one_agent_per_record` only Non-RT ran. Non-RT correctly held, since CQI
+  dropped from 8 to 5, a radio fault that a PRB policy cannot fix (D6).
+- Near-RT, whose rule is power +6 dB, never got a turn. Offline the same rule
+  fixes this fault in 2 steps.
+- Its only action was a Non-RT policy at step 120, after the fault ended.
+
+**Why the LLM did not fix it.**
+- It cycled through policy minimums (70–80 %), PRB 78–80 %, QoS priority 1–4, the
+  scheduler (waterfilling twice) and link adaptation. Most of this was "worse" or
+  "partial".
+- **Governance blocked the right direction.** Near-RT proposed power +2 dB at
+  steps 60 and 77. Both times the reviewer rejected it as "action does not match
+  the objective", because the monitoring objective said to increase the PRB
+  allocation. Neither the oracle nor `false_rejections` counts this: +2 dB is
+  below the oracle's +6 dB fix threshold.
+- Approved power steps came late and too small: +1 dB (step 85), +2 dB (step 115)
+  and +4 dB (step 118). It never tried +6 dB.
+- It left waterfilling in force after the fault, giving 17 post-fault delay
+  violations. At step 136 it **switched back to round_robin** and the slice
+  recovered. This is the first time in any scenario that the LLM undid its own
+  harmful change.
+
+**Findings.**
+1. **Routing blocks the heuristic's Near-RT**, now in two scenarios (3e, 3f).
+   When monitoring selects both RICs, `one_agent_per_record` gives the record to
+   Non-RT. A holding Non-RT then means no action at all. The heuristic arm is
+   partly measuring the monitoring agent's routing, not the heuristic's rules.
+2. **The reviewer rejects correct tools that the objective did not name.** The
+   monitoring objective prescribes a mechanism ("increase PRB"), and the reviewer
+   enforces it as goal alignment. This is a governance false rejection the current
+   metrics cannot see.
+3. **Cost.** The LLM used 4.5× the input tokens and 3× the per-record latency for
+   a slightly worse outcome.
+
+**Verdict (3f).** Near tie on outcome: neither mitigated the fault, and both
+recovered only when it self-cleared. The heuristic edges it (92 vs 107 violation
+records, no "worse" actions, ~¼ of the tokens). This is not a test of the
+heuristic's rules: its Near-RT never ran.
+
 ---
 
 ## 4. Verdict
@@ -438,6 +543,16 @@ The difference is whether the LLM left a harmful change in place. LLM results
 therefore need repeats (O2) and a post-fault metric (O6) before they support any
 claim. Routing accuracy is not a proxy for outcome: the best run scored 0.20.
 
+3e and 3f add two points. On a demand surge that QoS priority can fix (3e), the
+LLM wins clearly: 10 vs 54 violation records, and no lasting damage. On a
+single-slice interference fault that only +6 dB power fixes (3f), neither
+controller mitigates it. Both results are shaped by the system around the
+controllers more than by the controllers: monitoring routing plus
+`one_agent_per_record` kept the heuristic's Near-RT from acting (3e, 3f), and
+the governance reviewer rejected the LLM's power proposals because the objective
+named PRB (3f). Until O9 and O10 are fixed, scenario verdicts partly measure
+monitoring and governance, not the RIC controller that is swapped.
+
 ---
 
 ## 5. Open items
@@ -453,9 +568,8 @@ claim. Routing accuracy is not a proxy for outcome: the best run scored 0.20.
   concrete: two LLM runs of the same scenario gave KPI gain +0.19 and −0.57.
 - **O3 — Remaining campaign scenarios** (LLM + heuristic pairs):
   embb_prb_starvation_bs4, two_cell_embb_starvation, embb_prb_starvation_pf,
-  embb_demand_surge (non-severe, action-fixable), cell_interference
-  (single-slice radio fault, fixable), cell_outage (self-recovers; restraint
-  case like 3c). baseline_bs2 (no fault) is done: both arms 0 violations,
+  cell_outage (self-recovers; restraint case like 3c). embb_demand_surge (3e)
+  and cell_interference (3f) are done. baseline_bs2 (no fault) is done: both arms 0 violations,
   0 actions (sanity check passed, not tabulated).
 - **O5 — Hold rule across agents.** Make "stop after two non-improving actions"
   count every executed action on the slice, not just the agent's own, and add:
@@ -467,6 +581,19 @@ claim. Routing accuracy is not a proxy for outcome: the best run scored 0.20.
 - **O8 — Non-RT hold on radio faults.** When CQI has dropped while PRB is not
   the bottleneck, a PRB policy cannot help: hold (the heuristic already does).
   3d's harm started with a Non-RT PRB guarantee on a radio fault.
+- **O9 — Let Near-RT act when the escalated Non-RT holds.** With
+  `one_agent_per_record`, a record that monitoring routes to both RICs goes to
+  Non-RT only. If Non-RT holds, nothing acts. This cost the heuristic 52 steps in
+  3e and the whole fault in 3f. Option: when the escalated agent returns
+  `no_action`, give the record to the next selected agent. This keeps one
+  *acting* agent per record, so attribution survives. It changes both arms, so it
+  is a design decision, not a fix to one arm.
+- **O10 — Governance: an objective's mechanism is not the goal.** The reviewer
+  rejected power +2 dB in 3f as "does not match the objective (increase PRB)".
+  Either the monitoring objective should state the KPI target only, not a tool,
+  or the reviewer prompt should judge goal alignment by the KPI. Also count such
+  rejections in the metrics: a rejected proposal in the fix's direction, even
+  below the oracle threshold.
 - **O6 — Post-fault metric.** Add violation steps after the fault window ends
   (and the control state left behind) to `scripts/metrics/outcomes.py`, so
   lasting harm shows up even when the oracle's `harmful` list is empty.
