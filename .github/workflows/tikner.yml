@@ -1,0 +1,33 @@
+name: Tikner
+on:
+  issues:
+    types: [opened, assigned]
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+ 
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+ 
+jobs:
+  tikner:
+    if: >-
+      (github.event_name == 'issues' && contains(github.event.issue.body, '@tikner')) ||
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@tikner')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@tikner')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@tikner'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+ 
+      - name: Tikner Code Action
+        uses: thinking-agents-lab/tikner-code-action@v0.0.1
+        with:
+          thinking_agents_lab_api_key: ${{ secrets.THINKING_AGENTS_LAB_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
