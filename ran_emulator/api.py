@@ -60,6 +60,11 @@ class PolicyBody(_Body):
     max_prb_ratio_pct: float
 
 
+class SimulateBody(_Body):
+    tool_name: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+
+
 class ResetBody(_Body):
     scenario: str | None = Field(default=None, description="Name or path; default: current.")
     seed: int | None = None
@@ -170,6 +175,12 @@ def create_app(
         return await svc.control(
             svc.emu.set_policy, cell, slice_id, body.min_prb_ratio_pct, body.max_prb_ratio_pct
         )
+
+    @app.post("/cells/{cell}/simulate")
+    async def simulate(cell: str, body: SimulateBody) -> dict[str, Any]:
+        # Read-only: computes a proposed action's effect on the PRB split
+        # without applying it. Under the lock so it reads a consistent state.
+        return await svc.control(svc.emu.simulate, cell, body.tool_name, body.parameters)
 
     # ------------------------------------------------------ simulation
     @app.post("/sim/reset")

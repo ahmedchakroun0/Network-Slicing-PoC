@@ -12,6 +12,7 @@ from ric_tools.registry import (
     ARG_MODELS,
     MCP_SERVER_OF,
     PROTECTED_TOOLS,
+    READ_TOOLS,
     REASONING_FIELDS,
     RESOURCE_OF,
     TOOL_OWNERS,
@@ -23,7 +24,9 @@ CONTROL_METHODS = {name for name, _ in inspect.getmembers(RANControls, inspect.i
 
 
 def test_every_control_method_is_a_registered_tool():
-    assert CONTROL_METHODS == PROTECTED_TOOLS
+    # Every public RANControls coroutine is either a protected action tool or a
+    # read-only tool; none is left unregistered.
+    assert CONTROL_METHODS == PROTECTED_TOOLS | READ_TOOLS
 
 
 @pytest.mark.parametrize("spec", TOOL_SPECS, ids=lambda s: s.name)

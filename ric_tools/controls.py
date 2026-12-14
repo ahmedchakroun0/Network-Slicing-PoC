@@ -129,3 +129,28 @@ class RANControls:
         return await self._emulator.update_slice_resource_policy(
             target, slice_id, min_prb_ratio_pct, max_prb_ratio_pct
         )
+
+    # ------------------------------------------------------ read-only (not an action)
+
+    async def simulate_action(
+        self,
+        target: Cell,
+        tool_name: Annotated[
+            str, Field(description="The action tool you are considering, e.g. "
+                       "'adjust_prb_allocation' or 'update_slice_resource_policy'.")
+        ],
+        parameters: Annotated[
+            dict[str, Any],
+            Field(description="The arguments you would pass to that tool, including slice_id "
+                  "for a slice-level tool, e.g. {'slice_id': 'URLLC', 'min_prb_ratio_pct': 30, "
+                  "'max_prb_ratio_pct': 40}."),
+        ],
+    ) -> dict[str, Any]:
+        """Preview a candidate action WITHOUT applying it: returns the resulting
+        cell-wide PRB split per slice (previous_pct, predicted_pct) and
+        slices_losing_prb, so you can see whether your change would take PRB
+        from -- and risk violating -- another slice before you commit. Only the
+        two PRB tools move the split; for the others it reports no split change
+        (their effect is on radio or scheduling). This is a planning tool, not a
+        control: it changes nothing on the RAN and needs no justification."""
+        return await self._emulator.simulate(target, tool_name, parameters)

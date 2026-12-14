@@ -257,6 +257,21 @@ class RedisWorkingMemory:
         stored = await self.redis.hgetall(slice_key(cell, slice_id, "controls"))
         return {name: _value(value) for name, value in stored.items()}
 
+    async def cell_controls(self, cell: str) -> dict[str, dict[str, float | str]]:
+        """Controls in force on every slice of the cell, so a RIC agent sees its
+        whole footprint -- the shares and policies it set on the OTHER slices,
+        not just the slice it is acting on. A slice with no control in force is
+        left out. This is why a URLLC policy that squeezes eMBB is visible."""
+        pipe = self.redis.pipeline(transaction=False)
+        for slice_id in SLICES:
+            pipe.hgetall(slice_key(cell, slice_id, "controls"))
+        stored = await pipe.execute()
+        return {
+            slice_id: {name: _value(value) for name, value in hash_.items()}
+            for slice_id, hash_ in zip(SLICES, stored, strict=True)
+            if hash_
+        }
+
     # ------------------------------------------------------------------
     # Action verification (closed loop)
     # ------------------------------------------------------------------

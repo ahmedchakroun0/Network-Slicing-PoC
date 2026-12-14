@@ -53,6 +53,13 @@ def governance_metrics(calls: list[dict[str, Any]]) -> dict[str, Any]:
         "false_rejections": rate(sum(not c["approved"] for c in fixes), len(fixes)),
         "false_rejections_by_stage": dict(Counter(
             c["failed_stage"] for c in fixes if not c["approved"])),
+        # Proposals using the right mechanism (fix tool) that the LLM review
+        # rejected, including conservative values the oracle scores 'neutral'
+        # (so false_rejections above misses them): the reviewer blocking a
+        # correct tool, e.g. power +2 dB when the objective named PRB.
+        "review_rejected_fix_direction": sum(
+            1 for c in judged
+            if not c["approved"] and c["failed_stage"] == "llm_review" and c.get("fix_tool")),
         "approval_precision": rate(sum(c["verdict"] != "harmful" for c in approved),
                                    len(approved)),
         "forced_calls": rate(sum(c["forced"] for c in calls), len(calls)),

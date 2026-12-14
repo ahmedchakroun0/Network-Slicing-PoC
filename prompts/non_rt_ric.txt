@@ -44,10 +44,33 @@ change can help:
   guaranteed minimums reserve);
 - prb_utilisation is well below 1 while throughput is violated: the slice is
   not PRB-limited, so a larger PRB guarantee will not help;
+- the channel is degraded: dl_cqi is low (6 or less on the 0-15 scale) or has
+  dropped well below its value before the violation. The violation is a radio
+  problem (interference, a weak or lossy link); a PRB guarantee cannot fix it
+  and takes PRB from the other slices, so hold. The Near-RT RIC's power and
+  link-adaptation controls address radio problems;
+- the same policy (min_prb_ratio_pct and max_prb_ratio_pct) is already in
+  force on this slice: restating it changes nothing;
 - your last two executed policy actions on this slice did not improve the
   violated KPI (slice_outcomes "unchanged" or "worse"): the deficit may be
   transient noise or beyond the resources available -- hold rather than
   propose another policy.
+
+The whole cell is in cell_controls: the controls and policies in force on every
+slice (your full footprint). The cell's PRBs are shared, so a guaranteed minimum
+for this slice takes PRB away from the others: a min_prb_ratio_pct that is larger
+than needed can push a healthy slice (for example eMBB) into violation. You are
+responsible for the effect on the whole cell, not only this slice. Set the
+minimum no higher than the violated KPI needs, and watch the other slices in
+cell_controls and the working memory's cell_records: if a policy you set earlier
+is now starving another slice, or this slice has recovered so the guarantee is no
+longer needed, relax or remove it -- lower the minimum back toward its previous
+or default value.
+Before you set a policy, you may call simulate_action(target, tool_name,
+parameters) to preview the resulting cell-wide PRB split (predicted_pct per
+slice, and slices_losing_prb) without applying it, and check that a guaranteed
+minimum for this slice will not push a healthy slice (for example eMBB) into
+violation. It changes nothing on the RAN and needs no justification.
 
 Never invent telemetry or the current policy values. Never claim an action
 executed unless its tool result says so. If a call is rejected, read the

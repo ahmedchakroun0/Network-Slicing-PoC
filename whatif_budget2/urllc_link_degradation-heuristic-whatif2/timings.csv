@@ -1,0 +1,28 @@
+run_id,seq,record_id,slice_id,span_id,parent_id,parent_kind,kind,name,ms,agent,start,attrs
+urllc_link_degradation-heuristic-whatif2,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,1,,,record,emu-urllc_link_degradation-bs2-s00030-URLLC,6471.360759,,2026-12-14 13:21:42.980000,"{'seq': 30, 'cell': 'bs2', 'slice': 'URLLC', 'outcome': 'done'}"
+urllc_link_degradation-heuristic-whatif2,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,2,1.0,record,node,ingest,2.931287,,2026-12-14 13:21:42.981000,{}
+urllc_link_degradation-heuristic-whatif2,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,3,1.0,record,node,monitoring,6368.906611,,2026-12-14 13:21:42.985000,{}
+urllc_link_degradation-heuristic-whatif2,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,4,3.0,node,llm,monitoring,6363.719215,,2026-12-14 13:21:42.987000,"{'input_tokens': 2304, 'output_tokens': 1100, 'reasoning_tokens': 873, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+urllc_link_degradation-heuristic-whatif2,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,5,1.0,record,node,non_rt_ric,88.053716,,2026-12-14 13:21:49.355000,{}
+urllc_link_degradation-heuristic-whatif2,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,6,5.0,node,transport,a2a,84.986609,,2026-12-14 13:21:49.356000,{'peer': 'non_rt_ric'}
+urllc_link_degradation-heuristic-whatif2,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,7,5.0,node,agent,non_rt_ric,70.046852,non_rt_ric,2026-12-14 13:21:49.363000,{'status': 'no_action'}
+urllc_link_degradation-heuristic-whatif2,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,8,1.0,record,node,finalize,1.27786,,2026-12-14 13:21:49.449000,{}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,1,,,record,emu-urllc_link_degradation-bs2-s00031-URLLC,8486.964271,,2026-12-14 13:21:49.495000,"{'seq': 31, 'cell': 'bs2', 'slice': 'URLLC', 'outcome': 'done'}"
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,2,1.0,record,node,ingest,1.324091,,2026-12-14 13:21:49.496000,{}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,3,1.0,record,node,monitoring,6334.25711,,2026-12-14 13:21:49.500000,{}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,4,3.0,node,llm,monitoring,6329.425599,,2026-12-14 13:21:49.502000,"{'input_tokens': 2325, 'output_tokens': 1413, 'reasoning_tokens': 1104, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,5,1.0,record,node,near_rt_ric,2143.04575,,2026-12-14 13:21:55.835000,{}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,6,5.0,node,transport,a2a,2142.187728,,2026-12-14 13:21:55.836000,{'peer': 'near_rt_ric'}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,7,5.0,node,agent,near_rt_ric,2132.039578,near_rt_ric,2026-12-14 13:21:55.843000,{'status': 'completed'}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,8,7.0,agent,tool_call,adjust_link_adaptation,2056.107459,near_rt_ric,2026-12-14 13:21:55.912000,"{'agent': 'near_rt_ric', 'approved': True, 'failed_stage': None, 'execution': 'executed', 'forced': False}"
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,9,8.0,tool_call,governance,adjust_link_adaptation,1938.250029,near_rt_ric,2026-12-14 13:21:55.912000,{}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,10,9.0,governance,transport,governance_http,1938.123202,near_rt_ric,2026-12-14 13:21:55.912000,{}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,11,9.0,governance,governance_stage,schema,0.039468,near_rt_ric,2026-12-14 13:21:55.915000,{'passed': True}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,12,9.0,governance,governance_stage,policy_trust,0.010882,near_rt_ric,2026-12-14 13:21:55.915000,{'passed': True}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,13,9.0,governance,governance_stage,sla,0.003802,near_rt_ric,2026-12-14 13:21:55.915000,{'passed': True}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,14,9.0,governance,governance_stage,resource_safety,0.008882,near_rt_ric,2026-12-14 13:21:55.915000,{'passed': True}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,15,9.0,governance,governance_stage,llm_review,1933.513456,near_rt_ric,2026-12-14 13:21:55.915000,{'passed': True}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,16,15.0,governance_stage,llm,other,1914.280837,near_rt_ric,2026-12-14 13:21:55.930000,"{'input_tokens': 2208, 'output_tokens': 123, 'reasoning_tokens': 0, 'served': 'litellm_proxy/azure-reviewer-model'}"
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,17,8.0,tool_call,execution,adjust_link_adaptation,116.122563,near_rt_ric,2026-12-14 13:21:57.850000,{}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,18,17.0,execution,transport,mcp,114.614134,near_rt_ric,2026-12-14 13:21:57.852000,{'tool': 'adjust_link_adaptation'}
+urllc_link_degradation-heuristic-whatif2,31,emu-urllc_link_degradation-bs2-s00031-URLLC,URLLC,19,1.0,record,node,finalize,0.676521,,2026-12-14 13:21:57.980000,{}

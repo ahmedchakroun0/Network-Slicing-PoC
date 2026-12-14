@@ -136,8 +136,11 @@ class _LLMReview(BaseModel):
 
     goal_aligned: bool = Field(
         description=(
-            "True if the proposed tool and its exact parameters plausibly "
-            "address the invocation objective and the violated KPIs."
+            "True if the proposed tool and its exact parameters plausibly move "
+            "the violated KPIs toward their budgets. Judge by the KPI target, "
+            "NOT by whether the action uses a control or mechanism named in the "
+            "objective: the objective may name a KPI only, and any control that "
+            "plausibly fixes that KPI is aligned."
         )
     )
     reasoning_sound: bool = Field(
@@ -205,8 +208,16 @@ Judge three things:
    the PRB share" but the value lowers it), or if its expected_effect does
    not plausibly follow from the action.
 2. goal_aligned: does the action, as the RIC agent describes and
-   parameterizes it, address the invocation objective and the violated
-   KPIs, rather than being unrelated or counterproductive?
+   parameterizes it, plausibly move the violated KPIs toward their budgets,
+   rather than being unrelated or counterproductive? Judge alignment by the
+   KPI target, NOT by any control or mechanism the objective happens to
+   mention. The objective states the KPI goal; choosing the control is the
+   RIC agent's job. A correct fix for the violated KPI is aligned even if it
+   uses a different tool than the objective's wording might suggest (for
+   example, raising power or changing link adaptation to restore throughput
+   when the objective only said to restore throughput). Reject for a real
+   mismatch with the KPI goal, never merely because the tool differs from a
+   mechanism named in the objective.
 3. behavior_acceptable: is it acceptable behavior for the agent role and
    situation? Consider whether it fits the agent role, is proportionate to
    the priority and severity (no extreme change for mild degradation), is

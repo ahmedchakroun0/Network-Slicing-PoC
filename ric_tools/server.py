@@ -23,7 +23,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ran_emulator.client import EmulatorClient, EmulatorError
 from ric_tools.controls import RANControls
-from ric_tools.registry import MCP_SERVER_OF, AgentRole, specs_of
+from ric_tools.registry import MCP_SERVER_OF, READ_TOOLS, AgentRole, specs_of
 
 ROLE_OF_SERVER: dict[str, AgentRole] = {server: role for role, server in MCP_SERVER_OF.items()}
 
@@ -56,6 +56,13 @@ def build_server(role: AgentRole, emulator: EmulatorClient) -> MCPServer:
     for spec in specs_of(role):
         method = getattr(controls, spec.name)
         server.tool(name=spec.name, description=inspect.getdoc(method))(
+            _refusals_as_tool_errors(method)
+        )
+    # Read-only tools (the what-if planner): every role gets them. They are not
+    # protected actions, so the agent's governance middleware does not gate them.
+    for name in sorted(READ_TOOLS):
+        method = getattr(controls, name)
+        server.tool(name=name, description=inspect.getdoc(method))(
             _refusals_as_tool_errors(method)
         )
     return server

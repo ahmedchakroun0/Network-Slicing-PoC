@@ -45,7 +45,12 @@ MAX_PROTECTED_CALLS = int(os.getenv("MAX_PROTECTED_CALLS_PER_INVOCATION", "20"))
 # Actions executed per invocation (RunSettings.max_executed_per_invocation): an
 # action's effect shows only on the next record, so after the limit the agent
 # stops and reports instead of stacking changes it cannot evaluate.
-MAX_EXECUTED = int(os.getenv("MAX_EXECUTED_PER_INVOCATION", "1"))
+MAX_EXECUTED = int(os.getenv("MAX_EXECUTED_PER_INVOCATION", "4"))
+# Total tool calls per invocation (RunSettings.max_tool_calls): reads (what-if
+# simulate, knowledge) and executed actions share this budget. The agent calls
+# tools one at a time, sees each result, then decides the next; when the budget
+# is spent the loop ends.
+MAX_TOOL_CALLS = int(os.getenv("MAX_TOOL_CALLS_PER_INVOCATION", "4"))
 
 
 def _ms(value: float | None) -> str:
@@ -104,6 +109,12 @@ class AuditSink:
     def executed(self) -> int:
         """Calls of this invocation that were executed on the RAN."""
         return sum((e.get("execution") or {}).get("status") == "executed" for e in self.entries)
+
+    def total_calls(self) -> int:
+        """Every tool call of this invocation: protected actions (executed or
+        rejected) plus read tools (what-if simulate, knowledge). They share the
+        max_tool_calls budget."""
+        return len(self.entries) + len(self.knowledge)
 
     def add_knowledge(
         self, tool_call_id: str, tool: str, args: dict[str, Any], result: Any,
@@ -283,12 +294,20 @@ class RANAuthorizationMiddleware(AgentMiddleware):
         tool_name = tool_call["name"]
 
         # Read-only tools do not need action authorization; their results are
-        # kept so the evidence the agent cites can be checked.
+        # kept so the evidence the agent cites can be checked. They still draw
+        # on the shared tool-call budget: once it is spent, the read is refused.
         if tool_name not in self.protected_tools:
+            audit = RAN_AUDIT.get()
+            max_calls = setting("max_tool_calls", MAX_TOOL_CALLS)
+            if audit is not None and audit.total_calls() >= max_calls:
+                return ToolMessage(
+                    content=(f"[invocation_limit] the tool-call budget of {max_calls} per "
+                             "invocation is spent; stop and report."),
+                    tool_call_id=tool_call.get("id", ""),
+                )
             t0 = time.perf_counter_ns()
             with span(KNOWLEDGE, tool_name, agent=self._agent(request)):
                 response = await handler(request)
-            audit = RAN_AUDIT.get()
             if audit is not None:
                 content = response.content if isinstance(response, ToolMessage) else response
                 audit.add_knowledge(
@@ -367,7 +386,13 @@ class RANAuthorizationMiddleware(AgentMiddleware):
         limit_reason = None
         max_calls = setting("max_protected_calls", MAX_PROTECTED_CALLS)
         max_executed = setting("max_executed_per_invocation", MAX_EXECUTED)
-        if len(audit) >= max_calls:
+        max_tools = setting("max_tool_calls", MAX_TOOL_CALLS)
+        if audit.total_calls() >= max_tools:
+            limit_reason = (
+                f"[invocation_limit] the tool-call budget of {max_tools} per invocation "
+                "(reads and actions together) is spent; stop and report."
+            )
+        elif len(audit) >= max_calls:
             limit_reason = (
                 f"[invocation_limit] at most {max_calls} protected calls "
                 "per invocation; stop and report."
@@ -612,9 +637,13 @@ class RANAuthorizationMiddleware(AgentMiddleware):
         gpt-oss on Azure) reject a required tool call. A model that answers
         without an action gets its action from structured output instead."""
         audit = RAN_AUDIT.get()
-        if (audit is not None and audit.executed()
-                >= setting("max_executed_per_invocation", MAX_EXECUTED)):
+        if audit is not None and (
+            audit.executed() >= setting("max_executed_per_invocation", MAX_EXECUTED)
+            or audit.total_calls() >= setting("max_tool_calls", MAX_TOOL_CALLS)
+        ):
             # A closing turn without tools: the model reports, the loop ends.
+            # Ends on either the executed-action limit or the shared tool-call
+            # budget (reads + actions), whichever is reached first.
             return await handler(request.override(tools=[], tool_choice=None))
         called = [
             call.get("name")

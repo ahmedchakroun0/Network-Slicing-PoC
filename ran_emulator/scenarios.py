@@ -134,6 +134,14 @@ class Oracle(BaseModel):
             return "fix"
         return "neutral"
 
+    def fix_tools(self) -> set[str]:
+        """Tools that are the right mechanism for this fault, regardless of
+        parameter thresholds. A proposal using one of these is 'in the fix
+        direction' even when its value is too small to count as a full 'fix'
+        (judge returns 'neutral'): useful to spot a correct tool rejected by
+        the review only because its value was conservative."""
+        return {rule.tool for rule in self.fixes}
+
 
 class Scenario(BaseModel):
     model_config = ConfigDict(extra="forbid")

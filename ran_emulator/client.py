@@ -92,6 +92,14 @@ class EmulatorClient:
             json={"min_prb_ratio_pct": min_prb_ratio_pct, "max_prb_ratio_pct": max_prb_ratio_pct},
         )
 
+    async def simulate(
+        self, cell: str, tool_name: str, parameters: dict[str, Any]
+    ) -> dict[str, Any]:
+        return await self._call(
+            "POST", f"/cells/{cell}/simulate",
+            json={"tool_name": tool_name, "parameters": parameters},
+        )
+
     # ---- simulation ------------------------------------------------------
     async def reset(self, scenario: str | None = None, seed: int | None = None) -> dict[str, Any]:
         return await self._call("POST", "/sim/reset", json={"scenario": scenario, "seed": seed})

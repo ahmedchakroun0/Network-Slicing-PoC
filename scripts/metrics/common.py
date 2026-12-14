@@ -37,11 +37,16 @@ def distribution(values: list[float | None]) -> dict[str, Any]:
 
 
 def spread(values: list[float | None]) -> dict[str, Any]:
-    """n, mean, std, min, max and coefficient of variation (std / mean)."""
+    """n, mean, std, min, max, coefficient of variation (std / mean) and a 95%
+    CI of the mean across the values (e.g. one per seed). The CI is a
+    normal-approximation half-width z*std/sqrt(n); it needs n > 1."""
     series = pd.Series([v for v in values if v is not None], dtype=float)
     if series.empty:
         return {"n": 0}
+    n = len(series)
     mean = series.mean()
-    std = series.std(ddof=1) if len(series) > 1 else 0.0
-    return {"n": len(series), "mean": mean, "std": std, "min": series.min(),
-            "max": series.max(), "cv": std / mean if mean else None}
+    std = series.std(ddof=1) if n > 1 else 0.0
+    half = 1.96 * std / math.sqrt(n) if n > 1 else None
+    return {"n": n, "mean": mean, "std": std, "min": series.min(),
+            "max": series.max(), "cv": std / mean if mean else None,
+            "ci95": [mean - half, mean + half] if half is not None else None}

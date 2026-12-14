@@ -1,0 +1,20 @@
+run_id,seq,record_id,slice_id,span_id,parent_id,parent_kind,kind,name,ms,agent,start,attrs
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,1,,,record,emu-urllc_link_degradation-bs2-s00030-URLLC,11793.421819,,2026-12-13 20:14:47.361000,"{'seq': 30, 'cell': 'bs2', 'slice': 'URLLC', 'outcome': 'done'}"
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,2,1.0,record,node,ingest,1.217128,,2026-12-13 20:14:47.363000,{}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,3,1.0,record,node,monitoring,8820.306873,,2026-12-13 20:14:47.366000,{}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,4,3.0,node,llm,monitoring,8815.996682,,2026-12-13 20:14:47.368000,"{'input_tokens': 2304, 'output_tokens': 1457, 'reasoning_tokens': 1215, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,5,1.0,record,node,near_rt_ric,2963.674911,,2026-12-13 20:14:56.187000,{}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,6,5.0,node,transport,a2a,2962.765132,,2026-12-13 20:14:56.188000,{'peer': 'near_rt_ric'}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,7,5.0,node,agent,near_rt_ric,2956.820876,near_rt_ric,2026-12-13 20:14:56.190000,{'status': 'completed'}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,8,7.0,agent,tool_call,adjust_link_adaptation,2933.030853,near_rt_ric,2026-12-13 20:14:56.204000,"{'agent': 'near_rt_ric', 'approved': True, 'failed_stage': None, 'execution': 'executed', 'forced': False}"
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,9,8.0,tool_call,governance,adjust_link_adaptation,2854.508928,near_rt_ric,2026-12-13 20:14:56.204000,{}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,10,9.0,governance,transport,governance_http,2854.432873,near_rt_ric,2026-12-13 20:14:56.204000,{}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,11,9.0,governance,governance_stage,schema,0.017842,near_rt_ric,2026-12-13 20:14:56.206000,{'passed': True}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,12,9.0,governance,governance_stage,policy_trust,0.004658,near_rt_ric,2026-12-13 20:14:56.206000,{'passed': True}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,13,9.0,governance,governance_stage,sla,0.001737,near_rt_ric,2026-12-13 20:14:56.206000,{'passed': True}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,14,9.0,governance,governance_stage,resource_safety,0.003531,near_rt_ric,2026-12-13 20:14:56.206000,{'passed': True}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,15,9.0,governance,governance_stage,llm_review,2852.060594,near_rt_ric,2026-12-13 20:14:56.206000,{'passed': True}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,16,15.0,governance_stage,llm,other,2849.678659,near_rt_ric,2026-12-13 20:14:56.207000,"{'input_tokens': 2179, 'output_tokens': 194, 'reasoning_tokens': 0, 'served': 'litellm_proxy/azure-reviewer-model'}"
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,17,8.0,tool_call,execution,adjust_link_adaptation,77.685995,near_rt_ric,2026-12-13 20:14:59.059000,{}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,18,17.0,execution,transport,mcp,76.492891,near_rt_ric,2026-12-13 20:14:59.060000,{'tool': 'adjust_link_adaptation'}
+urllc_link_degradation-heuristic-whatif1,30,emu-urllc_link_degradation-bs2-s00030-URLLC,URLLC,19,1.0,record,node,finalize,0.724059,,2026-12-13 20:14:59.153000,{}

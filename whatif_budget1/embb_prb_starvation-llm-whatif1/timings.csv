@@ -1,0 +1,43 @@
+run_id,seq,record_id,slice_id,span_id,parent_id,parent_kind,kind,name,ms,agent,start,attrs
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,1,,,record,emu-embb_prb_starvation-bs2-s00001-eMBB,16446.338679,,2026-12-13 20:20:00.225000,"{'seq': 1, 'cell': 'bs2', 'slice': 'eMBB', 'outcome': 'done'}"
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,2,1.0,record,node,ingest,2.425375,,2026-12-13 20:20:00.226000,{}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,3,1.0,record,node,monitoring,5254.090654,,2026-12-13 20:20:00.230000,{}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,4,3.0,node,llm,monitoring,5249.489136,,2026-12-13 20:20:00.233000,"{'input_tokens': 2059, 'output_tokens': 1189, 'reasoning_tokens': 840, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,5,1.0,record,node,near_rt_ric,11182.2293,,2026-12-13 20:20:05.486000,{}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,6,5.0,node,transport,a2a,11181.318064,,2026-12-13 20:20:05.486000,{'peer': 'near_rt_ric'}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,7,5.0,node,agent,near_rt_ric,11175.967206,near_rt_ric,2026-12-13 20:20:05.489000,{'status': 'completed'}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,8,7.0,agent,llm,other,3292.268916,near_rt_ric,2026-12-13 20:20:05.494000,"{'input_tokens': 3566, 'output_tokens': 607, 'reasoning_tokens': 339, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,9,7.0,agent,tool_call,adjust_prb_allocation,3800.233904,near_rt_ric,2026-12-13 20:20:08.789000,"{'agent': 'near_rt_ric', 'approved': True, 'failed_stage': None, 'execution': 'executed', 'forced': False}"
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,10,9.0,tool_call,governance,adjust_prb_allocation,3762.968749,near_rt_ric,2026-12-13 20:20:08.789000,{}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,11,10.0,governance,transport,governance_http,3762.893657,near_rt_ric,2026-12-13 20:20:08.789000,{}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,12,10.0,governance,governance_stage,schema,0.018173,near_rt_ric,2026-12-13 20:20:08.790000,{'passed': True}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,13,10.0,governance,governance_stage,policy_trust,0.004996,near_rt_ric,2026-12-13 20:20:08.790000,{'passed': True}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,14,10.0,governance,governance_stage,sla,0.001935,near_rt_ric,2026-12-13 20:20:08.790000,{'passed': True}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,15,10.0,governance,governance_stage,resource_safety,0.003051,near_rt_ric,2026-12-13 20:20:08.790000,{'passed': True}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,16,10.0,governance,governance_stage,llm_review,3760.495668,near_rt_ric,2026-12-13 20:20:08.790000,{'passed': True}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,17,16.0,governance_stage,llm,other,3758.11864,near_rt_ric,2026-12-13 20:20:08.791000,"{'input_tokens': 2015, 'output_tokens': 175, 'reasoning_tokens': 0, 'served': 'litellm_proxy/azure-reviewer-model'}"
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,18,9.0,tool_call,execution,adjust_prb_allocation,36.505637,near_rt_ric,2026-12-13 20:20:12.552000,{}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,19,18.0,execution,transport,mcp,35.625602,near_rt_ric,2026-12-13 20:20:12.552000,{'tool': 'adjust_prb_allocation'}
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,20,7.0,agent,llm,other,4069.728415,near_rt_ric,2026-12-13 20:20:12.592000,"{'input_tokens': 3960, 'output_tokens': 466, 'reasoning_tokens': 142, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+embb_prb_starvation-llm-whatif1,1,emu-embb_prb_starvation-bs2-s00001-eMBB,eMBB,21,1.0,record,node,finalize,0.674365,,2026-12-13 20:20:16.670000,{}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,1,,,record,emu-embb_prb_starvation-bs2-s00002-eMBB,17657.593049,,2026-12-13 20:20:16.696000,"{'seq': 2, 'cell': 'bs2', 'slice': 'eMBB', 'outcome': 'done'}"
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,2,1.0,record,node,ingest,5.596154,,2026-12-13 20:20:16.697000,{}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,3,1.0,record,node,monitoring,7097.40724,,2026-12-13 20:20:16.704000,{}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,4,3.0,node,llm,monitoring,7093.577312,,2026-12-13 20:20:16.706000,"{'input_tokens': 2356, 'output_tokens': 1549, 'reasoning_tokens': 1146, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,5,1.0,record,node,near_rt_ric,10546.866957,,2026-12-13 20:20:23.803000,{}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,6,5.0,node,transport,a2a,10546.044675,,2026-12-13 20:20:23.804000,{'peer': 'near_rt_ric'}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,7,5.0,node,agent,near_rt_ric,10540.611467,near_rt_ric,2026-12-13 20:20:23.806000,{'status': 'completed'}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,8,7.0,agent,llm,other,5063.286586,near_rt_ric,2026-12-13 20:20:23.812000,"{'input_tokens': 3919, 'output_tokens': 1059, 'reasoning_tokens': 800, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,9,7.0,agent,tool_call,adjust_prb_allocation,2978.276016,near_rt_ric,2026-12-13 20:20:28.877000,"{'agent': 'near_rt_ric', 'approved': True, 'failed_stage': None, 'execution': 'executed', 'forced': False}"
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,10,9.0,tool_call,governance,adjust_prb_allocation,2939.8942,near_rt_ric,2026-12-13 20:20:28.877000,{}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,11,10.0,governance,transport,governance_http,2939.812232,near_rt_ric,2026-12-13 20:20:28.878000,{}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,12,10.0,governance,governance_stage,schema,0.017989,near_rt_ric,2026-12-13 20:20:28.879000,{'passed': True}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,13,10.0,governance,governance_stage,policy_trust,0.004515,near_rt_ric,2026-12-13 20:20:28.879000,{'passed': True}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,14,10.0,governance,governance_stage,sla,0.001901,near_rt_ric,2026-12-13 20:20:28.879000,{'passed': True}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,15,10.0,governance,governance_stage,resource_safety,0.00319,near_rt_ric,2026-12-13 20:20:28.879000,{'passed': True}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,16,10.0,governance,governance_stage,llm_review,2937.605394,near_rt_ric,2026-12-13 20:20:28.879000,{'passed': True}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,17,16.0,governance_stage,llm,other,2935.401075,near_rt_ric,2026-12-13 20:20:28.880000,"{'input_tokens': 2569, 'output_tokens': 143, 'reasoning_tokens': 0, 'served': 'litellm_proxy/azure-reviewer-model'}"
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,18,9.0,tool_call,execution,adjust_prb_allocation,37.568089,near_rt_ric,2026-12-13 20:20:31.817000,{}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,19,18.0,execution,transport,mcp,36.653294,near_rt_ric,2026-12-13 20:20:31.818000,{'tool': 'adjust_prb_allocation'}
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,20,7.0,agent,llm,other,2484.490337,near_rt_ric,2026-12-13 20:20:31.860000,"{'input_tokens': 4329, 'output_tokens': 384, 'reasoning_tokens': 138, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+embb_prb_starvation-llm-whatif1,2,emu-embb_prb_starvation-bs2-s00002-eMBB,eMBB,21,1.0,record,node,finalize,0.689546,,2026-12-13 20:20:34.352000,{}

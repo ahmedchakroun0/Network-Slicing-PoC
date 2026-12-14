@@ -74,12 +74,14 @@ mcp_servers:
       - adjust_power_control
       - adjust_qos_parameters
       - adjust_link_adaptation
+      - simulate_action # read-only what-if planner (not a governed action)
   non_rt:
     url: http://127.0.0.1:8202/mcp
     transport: http
     description: Non-RT RIC slice policies (A1-style) of the emulated RAN
     allowed_tools:
       - update_slice_resource_policy
+      - simulate_action # read-only what-if planner (not a governed action)
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY

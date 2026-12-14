@@ -68,6 +68,8 @@ async def test_violation_runs_near_rt_with_trusted_context(
     assert context["slice_state"]["slice_prb_share_pct"] == 84.0
     assert context["slice_state"]["dl_cqi"] == 8.5 and context["slice_state"]["dl_mcs"] == 15.0
     assert context["active_controls"] == {}
+    # The cell-wide footprint: empty here (no control in force on any slice yet).
+    assert context["cell_controls"] == {}
 
     doc = mongo.records.find_one({"_id": "run1:rec-1"})
     assert doc["status"] == "done" and doc["seq"] == 7
@@ -79,9 +81,11 @@ async def test_violation_runs_near_rt_with_trusted_context(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("one_agent", [True, False])
-async def test_persistent_violation_escalates_to_non_rt(
+async def test_one_acting_agent_per_record(
     make_workflow, make_record, make_decision, make_invocation, fake_llm, one_agent
 ):
+    """With one_agent_per_record, the first agent to EXECUTE ends the record;
+    Near-RT runs first (AGENT_ORDER). Without it, every selected agent runs."""
     order: list[str] = []
 
     def agent(name):
@@ -95,7 +99,8 @@ async def test_persistent_violation_escalates_to_non_rt(
         {"near_rt_ric": agent("near_rt_ric"), "non_rt_ric": agent("non_rt_ric")}
     )
     for i in range(3):
-        # LLM order is Non-RT first; the graph runs Near-RT first.
+        # The LLM selects both agents on every record; the graph runs Near-RT
+        # first, so with one acting agent it executes and the record stops.
         fake_llm.queue(
             make_decision(
                 selected_agents=[make_invocation("non_rt_ric"), make_invocation("near_rt_ric")]
@@ -107,15 +112,46 @@ async def test_persistent_violation_escalates_to_non_rt(
             )
 
     assert state["persistence"]["throughput"] == 3
-    # No persistence gate: the LLM selects both agents on every record, so the
-    # escalation fires each time.
     if one_agent:
-        # The escalation acts alone whenever both are selected.
-        assert order == ["non_rt_ric", "non_rt_ric", "non_rt_ric"]
-        assert set(state["agent_results"]) == {"non_rt_ric"}
+        assert order == ["near_rt_ric", "near_rt_ric", "near_rt_ric"]
+        assert set(state["agent_results"]) == {"near_rt_ric"}
     else:
         assert order == ["near_rt_ric", "non_rt_ric"] * 3
         assert set(state["agent_results"]) == {"near_rt_ric", "non_rt_ric"}
+
+
+@pytest.mark.asyncio
+async def test_a_holding_agent_falls_through_to_the_next(
+    make_workflow, make_record, make_decision, make_invocation, fake_llm
+):
+    """one_agent_per_record keeps one ACTING agent, not one invoked: when the
+    first agent holds (no_action), the next selected agent still gets a turn, so
+    a holding escalation never leaves the record with no action taken."""
+    order: list[str] = []
+
+    def agent(name, status):
+        async def _invoke(invocation):
+            order.append(name)
+            return {"status": status}
+
+        return _invoke
+
+    workflow = make_workflow(
+        {
+            "near_rt_ric": agent("near_rt_ric", "no_action"),
+            "non_rt_ric": agent("non_rt_ric", "completed"),
+        }
+    )
+    fake_llm.queue(
+        make_decision(
+            selected_agents=[make_invocation("near_rt_ric"), make_invocation("non_rt_ric")]
+        )
+    )
+    with use_settings(RunSettings(one_agent_per_record=True)):
+        state = await workflow.run(make_record(**VIOLATION))
+
+    assert order == ["near_rt_ric", "non_rt_ric"]
+    assert set(state["agent_results"]) == {"near_rt_ric", "non_rt_ric"}
 
 
 @pytest.mark.asyncio
@@ -153,6 +189,9 @@ async def test_non_rt_sees_the_controls_near_rt_just_executed(
                 make_record(record_id=f"rec-{i}", window_start_s=60.0 + i, **VIOLATION))
 
     assert non.calls[0].context["active_controls"] == {"prb_percentage": 80}
+    # Non-RT also sees the whole cell: the eMBB control Near-RT just set is in
+    # the cell-wide footprint, not only in eMBB's own slice context.
+    assert non.calls[0].context["cell_controls"] == {"eMBB": {"prb_percentage": 80}}
 
 
 @pytest.mark.asyncio

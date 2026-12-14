@@ -16,7 +16,7 @@ from ran_emulator.api import create_app
 from ran_emulator.client import EmulatorClient
 from ric_tools.client import REASONING_SCHEMA, load_tools, registry_name, role_tools
 from ric_tools.controls import RANControls
-from ric_tools.registry import ARG_MODELS, MCP_SERVER_OF, TOOL_OWNERS, TOOL_SPECS
+from ric_tools.registry import ARG_MODELS, MCP_SERVER_OF, READ_TOOLS, TOOL_OWNERS, TOOL_SPECS
 from ric_tools.server import build_server
 
 REASONING = {
@@ -50,7 +50,8 @@ def emulator(bank, make_scenario):
 async def test_each_server_lists_exactly_its_role_tools(emulator, role):
     async with Client(build_server(role, emulator)) as client:
         listed = {t.name for t in (await client.list_tools()).tools}
-    assert listed == TOOL_OWNERS[role]
+    # Each role serves the action tools it owns plus the read-only planners.
+    assert listed == TOOL_OWNERS[role] | READ_TOOLS
 
 
 @pytest.mark.parametrize("spec", TOOL_SPECS, ids=lambda s: s.name)
@@ -152,6 +153,30 @@ async def test_model_sees_the_justification_fields_but_the_server_does_not(emula
     assert out["requested_pct"] == 72
 
 
+@pytest.mark.parametrize("role", ["near_rt_ric", "non_rt_ric"])
+async def test_both_roles_get_the_what_if_tool_without_justification_fields(emulator, role):
+    """simulate_action is a read tool: both roles load it, it takes no
+    justification fields (unlike actions), and it previews the split without
+    applying anything (no action recorded on the emulator)."""
+    async with (
+        Client(build_server(role, emulator)) as client,
+        role_tools(role, client=client) as tools,
+    ):
+        sim = next(t for t in tools if t.name == "simulate_action")
+        assert not set(REASONING_SCHEMA) & sim.args_schema["properties"].keys()
+        out = json.loads(
+            await sim.ainvoke(
+                {
+                    "target": "bs2",
+                    "tool_name": "adjust_prb_allocation",
+                    "parameters": {"slice_id": "eMBB", "prb_percentage": 72},
+                }
+            )
+        )
+        assert out["changes_split"] and out["slices_losing_prb"]
+    assert await emulator._call("GET", "/sim/actions") == []  # nothing applied
+
+
 async def test_tool_calls_the_listed_name_and_raises_on_error(emulator):
     async with (
         Client(build_server("near_rt_ric", emulator)) as client,
@@ -172,4 +197,6 @@ def test_server_names_match_litellm_config():
     config = yaml.safe_load(open("litellm_config.yaml"))
     servers = config["mcp_servers"]
     for role, name in MCP_SERVER_OF.items():
-        assert set(servers[name]["allowed_tools"]) == TOOL_OWNERS[role]
+        # The gateway must let through the role's actions AND the read-only
+        # tools; a read tool missing here is silently filtered out by LiteLLM.
+        assert set(servers[name]["allowed_tools"]) == TOOL_OWNERS[role] | READ_TOOLS

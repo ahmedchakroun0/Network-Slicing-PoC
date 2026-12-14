@@ -73,5 +73,9 @@ def call_rows(records: list[dict[str, Any]],
                     "timing": action.get("timing") or {},
                     "verdict": oracle.judge(action["tool"], judged) if oracle else None,
                     "verdict_requested": oracle.judge(action["tool"], params) if oracle else None,
+                    # The right mechanism for this fault, whatever the value: a
+                    # correct tool with a conservative value is in the fix
+                    # direction even when the oracle verdict is 'neutral'.
+                    "fix_tool": (action["tool"] in oracle.fix_tools()) if oracle else None,
                 })
     return sorted(rows, key=lambda r: (r["run_id"], r["seq"], r["agent"], r["i"]))

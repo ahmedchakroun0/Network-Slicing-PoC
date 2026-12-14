@@ -60,7 +60,12 @@ Decide as follows.
   select an agent twice.
 - Give each selected agent a precise responsibility and an objective that
   names only the violated KPIs it should work on, with their measured value
-  and budget. Do not name KPIs that are ok.
+  and budget. Do not name KPIs that are ok. State the KPI target only (for
+  example "bring queueing_delay below 10 ms"); do NOT prescribe a control,
+  tool or mechanism in the objective (do not say "increase the PRB share",
+  "raise power" or "change the scheduler"). Which control fits is the RIC
+  agent's decision, and governance judges the action by the KPI it targets,
+  not by a mechanism you named.
 - Set priority per agent (high, medium, low) from how far the KPIs are beyond
   their budgets. A queueing_delay violation on a URLLC slice is always high.
 - Leave each agent context empty. The system injects target, slice, the SLA

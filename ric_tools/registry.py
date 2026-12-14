@@ -60,6 +60,12 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
 
 TOOLS_BY_NAME: dict[str, ToolSpec] = {spec.name: spec for spec in TOOL_SPECS}
 PROTECTED_TOOLS: frozenset[str] = frozenset(TOOLS_BY_NAME)
+
+# Read-only tools every RIC agent may call. They are RANControls methods too,
+# but they change nothing on the RAN, so they are NOT protected (the governance
+# middleware does not gate them) and need no justification fields. The what-if
+# planning tool lets an agent foresee an action's cross-slice effect.
+READ_TOOLS: frozenset[str] = frozenset({"simulate_action"})
 RESOURCE_OF: dict[str, str] = {s.name: s.resource for s in TOOL_SPECS}
 TOOL_OWNERS: dict[str, frozenset[str]] = {
     owner: frozenset(spec.name for spec in TOOL_SPECS if spec.owner == owner)

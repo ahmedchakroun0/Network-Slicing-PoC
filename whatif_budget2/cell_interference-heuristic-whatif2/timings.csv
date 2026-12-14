@@ -1,0 +1,39 @@
+run_id,seq,record_id,slice_id,span_id,parent_id,parent_kind,kind,name,ms,agent,start,attrs
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,1,,,record,emu-cell_interference-bs2-s00030-eMBB,7887.147624,,2026-12-14 13:22:39.192000,"{'seq': 30, 'cell': 'bs2', 'slice': 'eMBB', 'outcome': 'done'}"
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,2,1.0,record,node,ingest,2.722073,,2026-12-14 13:22:39.193000,{}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,3,1.0,record,node,monitoring,6156.158401,,2026-12-14 13:22:39.197000,{}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,4,3.0,node,llm,monitoring,6146.104451,,2026-12-14 13:22:39.200000,"{'input_tokens': 2304, 'output_tokens': 1215, 'reasoning_tokens': 859, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,5,1.0,record,node,near_rt_ric,1721.010811,,2026-12-14 13:22:45.355000,{}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,6,5.0,node,transport,a2a,1720.203284,,2026-12-14 13:22:45.356000,{'peer': 'near_rt_ric'}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,7,5.0,node,agent,near_rt_ric,1714.425181,near_rt_ric,2026-12-14 13:22:45.358000,{'status': 'completed'}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,8,7.0,agent,tool_call,adjust_power_control,1698.435014,near_rt_ric,2026-12-14 13:22:45.369000,"{'agent': 'near_rt_ric', 'approved': True, 'failed_stage': None, 'execution': 'executed', 'forced': False}"
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,9,8.0,tool_call,governance,adjust_power_control,1654.155467,near_rt_ric,2026-12-14 13:22:45.369000,{}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,10,9.0,governance,transport,governance_http,1654.07725,near_rt_ric,2026-12-14 13:22:45.369000,{}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,11,9.0,governance,governance_stage,schema,0.024067,near_rt_ric,2026-12-14 13:22:45.370000,{'passed': True}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,12,9.0,governance,governance_stage,policy_trust,0.006251,near_rt_ric,2026-12-14 13:22:45.370000,{'passed': True}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,13,9.0,governance,governance_stage,sla,0.0021,near_rt_ric,2026-12-14 13:22:45.370000,{'passed': True}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,14,9.0,governance,governance_stage,resource_safety,0.004396,near_rt_ric,2026-12-14 13:22:45.370000,{'passed': True}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,15,9.0,governance,governance_stage,llm_review,1651.548105,near_rt_ric,2026-12-14 13:22:45.370000,{'passed': True}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,16,15.0,governance_stage,llm,other,1648.942477,near_rt_ric,2026-12-14 13:22:45.372000,"{'input_tokens': 2171, 'output_tokens': 170, 'reasoning_tokens': 0, 'served': 'litellm_proxy/azure-reviewer-model'}"
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,17,8.0,tool_call,execution,adjust_power_control,43.470265,near_rt_ric,2026-12-14 13:22:47.023000,{}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,18,17.0,execution,transport,mcp,42.491873,near_rt_ric,2026-12-14 13:22:47.023000,{'tool': 'adjust_power_control'}
+cell_interference-heuristic-whatif2,30,emu-cell_interference-bs2-s00030-eMBB,eMBB,19,1.0,record,node,finalize,0.543916,,2026-12-14 13:22:47.078000,{}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,1,,,record,emu-cell_interference-bs2-s00031-eMBB,7588.553588,,2026-12-14 13:22:47.098000,"{'seq': 31, 'cell': 'bs2', 'slice': 'eMBB', 'outcome': 'done'}"
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,2,1.0,record,node,ingest,6.354926,,2026-12-14 13:22:47.099000,{}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,3,1.0,record,node,monitoring,7040.420087,,2026-12-14 13:22:47.107000,{}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,4,3.0,node,llm,monitoring,7036.075766,,2026-12-14 13:22:47.110000,"{'input_tokens': 2507, 'output_tokens': 1419, 'reasoning_tokens': 1051, 'served': 'litellm_proxy/azure-network-slicing-model'}"
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,5,1.0,record,node,near_rt_ric,533.827363,,2026-12-14 13:22:54.149000,{}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,6,5.0,node,transport,a2a,532.921602,,2026-12-14 13:22:54.150000,{'peer': 'near_rt_ric'}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,7,5.0,node,agent,near_rt_ric,526.713305,near_rt_ric,2026-12-14 13:22:54.153000,{'status': 'completed'}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,8,7.0,agent,tool_call,adjust_qos_parameters,513.087708,near_rt_ric,2026-12-14 13:22:54.161000,"{'agent': 'near_rt_ric', 'approved': True, 'failed_stage': None, 'execution': 'executed', 'forced': False}"
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,9,8.0,tool_call,governance,adjust_qos_parameters,480.173368,near_rt_ric,2026-12-14 13:22:54.161000,{}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,10,9.0,governance,transport,governance_http,480.091934,near_rt_ric,2026-12-14 13:22:54.161000,{}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,11,9.0,governance,governance_stage,schema,0.018417,near_rt_ric,2026-12-14 13:22:54.162000,{'passed': True}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,12,9.0,governance,governance_stage,policy_trust,0.004878,near_rt_ric,2026-12-14 13:22:54.162000,{'passed': True}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,13,9.0,governance,governance_stage,sla,0.001531,near_rt_ric,2026-12-14 13:22:54.162000,{'passed': True}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,14,9.0,governance,governance_stage,resource_safety,0.003424,near_rt_ric,2026-12-14 13:22:54.162000,{'passed': True}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,15,9.0,governance,governance_stage,llm_review,477.824299,near_rt_ric,2026-12-14 13:22:54.162000,{'passed': True}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,16,15.0,governance_stage,llm,other,475.274628,near_rt_ric,2026-12-14 13:22:54.163000,"{'input_tokens': 2550, 'output_tokens': 26, 'reasoning_tokens': 0, 'served': 'litellm_proxy/azure-reviewer-model'}"
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,17,8.0,tool_call,execution,adjust_qos_parameters,32.077256,near_rt_ric,2026-12-14 13:22:54.641000,{}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,18,17.0,execution,transport,mcp,31.167122,near_rt_ric,2026-12-14 13:22:54.642000,{'tool': 'adjust_qos_parameters'}
+cell_interference-heuristic-whatif2,31,emu-cell_interference-bs2-s00031-eMBB,eMBB,19,1.0,record,node,finalize,0.544203,,2026-12-14 13:22:54.685000,{}

@@ -45,6 +45,7 @@ from mcp.client.streamable_http import streamable_http_client
 from ric_tools.registry import (
     CONTEXT_BOUND_ARGS,
     MCP_SERVER_OF,
+    READ_TOOLS,
     REASONING_FIELDS,
     TOOL_OWNERS,
     AgentRole,
@@ -105,9 +106,12 @@ def _result_text(result: Any) -> str:
     return "\n".join(getattr(block, "text", "") for block in result.content or [])
 
 
-def _wrap(client: Client, listed: Any, name: str) -> StructuredTool:
+def _wrap(client: Client, listed: Any, name: str, *, read: bool = False) -> StructuredTool:
     async def call(**arguments: Any) -> str:
-        action = {k: v for k, v in arguments.items() if k not in REASONING_FIELDS}
+        # Action tools carry justification fields the model fills and the server
+        # never sees; a read tool has none to strip.
+        action = (arguments if read
+                  else {k: v for k, v in arguments.items() if k not in REASONING_FIELDS})
         with span(TRANSPORT, "mcp", tool=name):
             result = await client.call_tool(listed.name, action)
         text = _result_text(result)
@@ -120,7 +124,7 @@ def _wrap(client: Client, listed: Any, name: str) -> StructuredTool:
     return StructuredTool(
         name=name,
         description=listed.description or "",
-        args_schema=model_schema(listed.input_schema),
+        args_schema=listed.input_schema if read else model_schema(listed.input_schema),
         coroutine=call,
     )
 
@@ -132,7 +136,7 @@ async def load_tools(client: Client, role: AgentRole) -> list[StructuredTool]:
     tools = []
     for listed in (await client.list_tools()).tools:
         name = registry_name(listed.name, server)
-        if name not in owned:
+        if name not in owned and name not in READ_TOOLS:
             logger.warning(
                 "MCP server %s lists %r, which %s does not own: not offered.",
                 server,
@@ -140,7 +144,9 @@ async def load_tools(client: Client, role: AgentRole) -> list[StructuredTool]:
                 role,
             )
             continue
-        tools.append(_wrap(client, listed, name))
+        # Read tools (the what-if planner) take no justification fields and are
+        # not gated: wrap them plainly, as a read, not an action.
+        tools.append(_wrap(client, listed, name, read=name in READ_TOOLS))
     missing = owned - {t.name for t in tools}
     if missing:
         logger.warning("MCP server %s does not list %s for %s.", server, sorted(missing), role)

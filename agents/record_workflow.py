@@ -111,8 +111,13 @@ def _timed(name: str, node):
     return timed
 
 
-# The agent a persistent violation is escalated to (Monitoring's routing rule).
-ESCALATION = "non_rt_ric"
+def _executed(results: dict[str, Any]) -> bool:
+    """True once some RIC agent on this record has executed an action.
+
+    A held ("no_action"), rejected or errored agent changed nothing on the
+    RAN, so it does not count: the next selected agent still gets a turn.
+    """
+    return any(_status(result) == "completed" for result in results.values())
 
 
 class RecordWorkflow:
@@ -156,22 +161,26 @@ class RecordWorkflow:
 
     @staticmethod
     def _next_agent(candidates: list[str]):
-        """Route to the next selected agent among candidates, else finalize."""
+        """Route to the next selected agent among candidates, else finalize.
+
+        One ACTING agent per record (`one_agent_per_record`): once an agent has
+        executed an action, the remaining selected agents are skipped, so two
+        agents never change the same slice on one record (attribution stays
+        clean). But an agent that only held or was rejected changed nothing, so
+        the next selected agent still gets a turn: a holding escalation can no
+        longer leave the record with no action taken. Agents are tried in
+        AGENT_ORDER (Near-RT first), so the fast local control is attempted
+        before the slower policy change.
+        """
 
         def route(state: RecordState) -> str:
             decision = state["decision"]
             selected = (
                 {i.agent for i in decision.selected_agents} if decision.action_required else set()
             )
-            if ESCALATION in selected and len(selected) > 1 and setting(
-                    "one_agent_per_record", True):
-                # The escalation acts alone: two agents changing the same
-                # slice on one record make the recovery unattributable.
-                if candidates and candidates[0] != ESCALATION and candidates[0] in selected:
-                    logger.info("Skip %s on this record: escalated to %s (one agent per "
-                                "record)", ", ".join(sorted(selected - {ESCALATION})),
-                                ESCALATION)
-                selected = {ESCALATION}
+            if setting("one_agent_per_record", True) and _executed(
+                    state.get("agent_results") or {}):
+                return "finalize"
             return next((a for a in candidates if a in selected), "finalize")
 
         return route
@@ -252,6 +261,10 @@ class RecordWorkflow:
                 context["active_controls"] = await self.memory.controls(
                     record.cell_id, record.slice_id
                 )
+                # The whole cell, not just this slice: the controls in force on
+                # the other slices, so the agent sees its full footprint (e.g. a
+                # URLLC policy that squeezes eMBB) and can correct it.
+                context["cell_controls"] = await self.memory.cell_controls(record.cell_id)
             result = await self.monitoring.invoke_agent(invocation, record.record_id, context)
             if self.store is not None:
                 self.store.count(

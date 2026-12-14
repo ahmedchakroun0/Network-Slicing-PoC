@@ -125,6 +125,26 @@ def test_policy_moves_a_split_that_breaks_it(bank, make_scenario):
     assert emu.set_prb("bs2", "eMBB", 12)["current"]["eMBB"] >= 30
 
 
+def test_simulate_previews_a_prb_change_without_applying(bank, make_scenario):
+    # The what-if planner: an agent can foresee the cross-slice effect of a PRB
+    # change before committing, and nothing is applied to the live split.
+    emu = Emulator(bank, make_scenario(tr=9))  # eMBB 18 PRBs = 36 %
+    before = emu._cell("bs2").split.as_dict()
+    out = emu.simulate("bs2", "adjust_prb_allocation",
+                       {"slice_id": "eMBB", "prb_percentage": 72})
+    assert out["feasible"] and out["changes_split"]
+    assert out["predicted_pct"]["eMBB"] > out["previous_pct"]["eMBB"]
+    assert out["slices_losing_prb"]  # another slice gives up PRB
+    assert emu._cell("bs2").split.as_dict() == before  # the live split is untouched
+
+
+def test_simulate_of_a_non_split_tool_reports_no_change(bank, make_scenario):
+    emu = Emulator(bank, make_scenario(tr=9))
+    out = emu.simulate("bs2", "adjust_power_control", {"power_offset_db": 6})
+    assert not out["changes_split"] and out["slices_losing_prb"] == []
+    assert "does not change the PRB split" in out["note"]
+
+
 def test_in_range_but_infeasible_policy_is_rejected_with_feedback_not_raised(
     bank, make_scenario
 ):

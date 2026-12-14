@@ -355,6 +355,57 @@ class Emulator:
             max_grantable_pct=max_grantable_pct,
         )
 
+    def simulate(self, cell_id: str, tool_name: str, params: dict[str, Any]) -> dict[str, Any]:
+        """Read-only preview of a proposed action's effect on the cell-wide PRB
+        split, WITHOUT applying it. Only the two split-changing tools
+        (adjust_prb_allocation, update_slice_resource_policy) move shares; for
+        every other tool the split is unchanged (its effect is on radio or
+        scheduling, and the emulator replays KPIs from traces, so KPI effects
+        are not predicted here). Lets a RIC agent see whether a change would
+        take PRB from -- and so risk -- another slice before committing."""
+        cell = self._cell(cell_id)
+        previous = cell.split.as_dict()
+        predicted = previous
+        feasible = True
+        note: str | None = None
+        if tool_name == "adjust_prb_allocation":
+            try:
+                predicted = snap(
+                    cell.split, params["slice_id"],
+                    float(params["prb_percentage"]) * CELL_PRB / 100,
+                    cell.policies(), self.scenario.min_slice_prb,
+                ).as_dict()
+            except (KeyError, ValueError) as exc:
+                feasible, note = False, str(exc)
+        elif tool_name == "update_slice_resource_policy":
+            try:
+                policies = {
+                    **cell.policies(),
+                    params["slice_id"]: (
+                        float(params["min_prb_ratio_pct"]),
+                        float(params["max_prb_ratio_pct"]),
+                    ),
+                }
+                predicted = snap(cell.split, None, None, policies,
+                                 self.scenario.min_slice_prb).as_dict()
+            except (KeyError, ValueError) as exc:
+                feasible, note = False, str(exc)
+        else:
+            note = (f"{tool_name} does not change the PRB split; its effect is on "
+                    "radio conditions or scheduling, not the PRB share")
+        losing = sorted(s for s in SLICES if predicted.get(s, 0) < previous.get(s, 0))
+        return {
+            "tool": tool_name,
+            "changes_split": predicted != previous,
+            "feasible": feasible,
+            "previous_prb": previous,
+            "predicted_prb": predicted,
+            "previous_pct": {s: round(previous[s] * 100 / CELL_PRB, 1) for s in SLICES},
+            "predicted_pct": {s: round(predicted[s] * 100 / CELL_PRB, 1) for s in SLICES},
+            "slices_losing_prb": losing,
+            "note": note,
+        }
+
     def set_scheduler(self, cell_id: str, scheduler: str) -> dict[str, Any]:
         cell = self._cell(cell_id)
         args = {"scheduler": scheduler}

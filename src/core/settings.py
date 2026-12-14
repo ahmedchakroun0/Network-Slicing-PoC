@@ -48,11 +48,17 @@ class RunSettings(BaseModel):
     max_protected_calls: int = Field(
         default_factory=lambda: _env_int("MAX_PROTECTED_CALLS_PER_INVOCATION", 20), ge=1,
         description="Protected calls allowed per RIC invocation.")
+    max_tool_calls: int = Field(
+        default_factory=lambda: _env_int("MAX_TOOL_CALLS_PER_INVOCATION", 4), ge=1,
+        description="Total tool calls a RIC agent may make in one invocation, reads "
+                    "(what-if simulate, knowledge) and executed actions together: the agent "
+                    "runs them one at a time, sees each result, then decides the next, and "
+                    "stops when the budget is spent.")
     max_executed_per_invocation: int = Field(
-        default_factory=lambda: _env_int("MAX_EXECUTED_PER_INVOCATION", 1), ge=1,
-        description="Actions executed per RIC invocation. Their effect shows only on the "
-                    "next record, so once the limit is reached the agent stops and reports "
-                    "instead of stacking more changes.")
+        default_factory=lambda: _env_int("MAX_EXECUTED_PER_INVOCATION", 4), ge=1,
+        description="Actions executed per RIC invocation (a subset of max_tool_calls; one "
+                    "change per resource). Their effect shows only on the next record, so "
+                    "after the limit the agent stops and reports.")
     one_agent_per_record: bool = Field(
         default=True,
         description="When the Monitoring Agent escalates a persistent violation to the "

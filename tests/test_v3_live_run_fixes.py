@@ -182,9 +182,10 @@ async def test_one_execution_per_resource_and_call_budget():
     }
     audit = AuditSink()
     token = RAN_AUDIT.set(audit)
-    # Several executed actions allowed, so the per-resource rule is what stops
-    # the repeats (the default of one would stop them first).
-    settings = use_settings(RunSettings(max_executed_per_invocation=5))
+    # Several executed actions and a wide tool-call budget allowed, so the
+    # per-resource rule (not the budgets) is what stops the repeats.
+    settings = use_settings(RunSettings(max_executed_per_invocation=5,
+                                        max_tool_calls=MAX_PROTECTED_CALLS + 10))
     settings.__enter__()
     try:
         for i, (lo, hi) in enumerate([(5, 80), (60, 80), (60, 80)]):
@@ -225,7 +226,9 @@ def _prb_call(share, call_id):
 
 
 @pytest.mark.asyncio
-async def test_one_executed_action_per_invocation_by_default():
+async def test_several_actions_execute_but_one_per_resource():
+    # With the budgets wide, several different-resource actions execute in one
+    # invocation, but a second change to an already-changed resource is refused.
     mw = RANAuthorizationMiddleware(RANTrustGovernanceAgent(use_llm=False))
     executed = []
 
@@ -236,6 +239,9 @@ async def test_one_executed_action_per_invocation_by_default():
 
     audit = AuditSink()
     token = RAN_AUDIT.set(audit)
+    settings = use_settings(RunSettings(max_tool_calls=20, max_protected_calls=20,
+                                        max_executed_per_invocation=4))
+    settings.__enter__()
     try:
         await mw.awrap_tool_call(_prb_call(60, "a"), handler)
         await mw.awrap_tool_call(
@@ -243,11 +249,49 @@ async def test_one_executed_action_per_invocation_by_default():
                                         "rationale": "r", "expected_effect": "e",
                                         "confidence": 0.5}, "b", agent="near_rt_ric"),
             handler)
-        assert executed == ["adjust_prb_allocation"]
-        second = audit.entries[1]["governance"]
-        assert second["failed_stage"] == "invocation_limit"
-        assert "already executed" in second["reason"]
+        # Two different resources: both execute.
+        assert executed == ["adjust_prb_allocation", "optimize_scheduler"]
+        # A second PRB change (same resource) is refused by the per-resource rule.
+        await mw.awrap_tool_call(_prb_call(70, "c"), handler)
+        assert executed == ["adjust_prb_allocation", "optimize_scheduler"]
+        third = audit.entries[2]["governance"]
+        assert third["failed_stage"] == "invocation_limit"
+        assert "prb_allocation" in third["reason"]
     finally:
+        settings.__exit__(None, None, None)
+        RAN_AUDIT.reset(token)
+
+
+@pytest.mark.asyncio
+async def test_reads_and_actions_share_the_tool_call_budget():
+    # A read (what-if) and an action together spend a budget of 2; any further
+    # tool call, read or action, is then refused.
+    mw = RANAuthorizationMiddleware(RANTrustGovernanceAgent(use_llm=False))
+    ran = []
+
+    async def handler(req):
+        ran.append(req.tool_call["name"])
+        return ToolMessage(content=json.dumps({"ok": True}), tool_call_id=req.tool_call["id"])
+
+    audit = AuditSink()
+    token = RAN_AUDIT.set(audit)
+    settings = use_settings(RunSettings(max_tool_calls=2))
+    settings.__enter__()
+    try:
+        await mw.awrap_tool_call(
+            _Req("simulate_action", {"target": "bs2"}, "r1", agent="near_rt_ric"), handler)
+        await mw.awrap_tool_call(_prb_call(60, "a"), handler)
+        assert ran == ["simulate_action", "adjust_prb_allocation"]  # budget of 2 spent
+        # A third read is refused without running.
+        resp = await mw.awrap_tool_call(
+            _Req("simulate_action", {"target": "bs2"}, "r2", agent="near_rt_ric"), handler)
+        assert "tool-call budget" in resp.content
+        # A further action is refused too.
+        await mw.awrap_tool_call(_prb_call(70, "b"), handler)
+        assert "tool-call budget" in audit.entries[-1]["governance"]["reason"]
+        assert ran == ["simulate_action", "adjust_prb_allocation"]  # nothing more ran
+    finally:
+        settings.__exit__(None, None, None)
         RAN_AUDIT.reset(token)
 
 
@@ -280,6 +324,9 @@ async def test_after_the_executed_limit_the_model_gets_a_closing_turn_without_to
     audit = AuditSink()
     audit.entries.append({"execution": {"status": "executed", "tool_name": "x"}})
     seen = {}
+    # Pin the executed limit to 1 so the single executed action reaches it.
+    settings = use_settings(RunSettings(max_executed_per_invocation=1))
+    settings.__enter__()
 
     class _ModelReq:
         messages, tools = [], ["a tool"]
@@ -296,6 +343,7 @@ async def test_after_the_executed_limit_the_model_gets_a_closing_turn_without_to
         await mw.awrap_model_call(_ModelReq(), handler)
     finally:
         RAN_AUDIT.reset(token)
+        settings.__exit__(None, None, None)
     assert seen == {"tools": [], "tool_choice": None}
 
 
