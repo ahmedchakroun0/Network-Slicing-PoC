@@ -1,0 +1,2 @@
+Copied from scenario_runs/cell_interference_multislice-llm (run id cell_interference_multislice-llm).
+Settings: forced_tool_calls=False, max_executed_per_invocation=1

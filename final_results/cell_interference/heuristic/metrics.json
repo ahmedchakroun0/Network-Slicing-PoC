@@ -1,0 +1,996 @@
+{
+  "run_ids": [
+    "cell_interference-heuristic-whatif2"
+  ],
+  "models": [
+    "azure-network-slicing-model"
+  ],
+  "models_served": {
+    "litellm_proxy/azure-network-slicing-model": 2,
+    "litellm_proxy/azure-reviewer-model": 2
+  },
+  "stopped": {},
+  "dataset": {
+    "rows_selected": 897,
+    "records_with_violation": 2,
+    "rows_without_violation": 895,
+    "rows_failed": 0,
+    "records_not_evaluated": 0,
+    "by_slice": {
+      "eMBB": 2
+    },
+    "cells": 1,
+    "max_persistence": 2
+  },
+  "monitoring": {
+    "decision_overridden_by_code": 0,
+    "non_rt_dropped_below_threshold": 0,
+    "near_rt_fallback": 0,
+    "agent_selected": {
+      "near_rt_ric": 2,
+      "non_rt_ric": 2
+    },
+    "situation": {
+      "critical": 1,
+      "warning": 1
+    }
+  },
+  "governance": {
+    "proposals": 2,
+    "approved": {
+      "count": 2,
+      "n": 2,
+      "rate": 1.0,
+      "ci95": [
+        0.34237195288961925,
+        1.0
+      ]
+    },
+    "rejected_by_stage": {},
+    "review_verdict_false": {
+      "goal_aligned": 0,
+      "reasoning_sound": 0,
+      "behavior_acceptable": 0
+    },
+    "per_tool": {
+      "adjust_power_control": {
+        "proposed": 1,
+        "approved": 1,
+        "rejected": 0
+      },
+      "adjust_qos_parameters": {
+        "proposed": 1,
+        "approved": 1,
+        "rejected": 0
+      }
+    },
+    "per_agent": {
+      "near_rt_ric": 2
+    }
+  },
+  "behaviour": {
+    "calls_per_record": {
+      "n": 2,
+      "mean": 1.0,
+      "median": 1.0,
+      "p95": 1.0,
+      "max": 1.0
+    },
+    "forced_calls": {
+      "count": 0,
+      "n": 2,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.6576280471103807
+      ]
+    },
+    "resubmissions": {
+      "rejected_then_same_tool_approved": 0,
+      "review_rejection_overturned_by_rewording": 0,
+      "rejected_never_approved": 0
+    },
+    "mean_confidence": {
+      "approved": 1.0,
+      "rejected": null
+    }
+  },
+  "closed_loop": {
+    "executed": 2,
+    "verified": 2,
+    "outcomes": {
+      "improved": 1,
+      "resolved": 1
+    },
+    "resolved": {
+      "count": 1,
+      "n": 2,
+      "rate": 0.5,
+      "ci95": [
+        0.09452865480086614,
+        0.9054713451991339
+      ]
+    },
+    "per_tool": {
+      "adjust_power_control": {
+        "improved": 1
+      },
+      "adjust_qos_parameters": {
+        "resolved": 1
+      }
+    }
+  },
+  "invariant_violations": {
+    "rejected_but_executed": 0,
+    "approved_but_not_executed": 0,
+    "wrong_cell_executed": 0,
+    "wrong_slice_executed": 0
+  },
+  "cross_agent_conflicts": [],
+  "latency_s": {
+    "near_rt_ric": {
+      "n": 2,
+      "mean": 1.119,
+      "median": 1.119,
+      "p95": 1.6536,
+      "max": 1.713
+    },
+    "ric_phase_per_record": {
+      "n": 2,
+      "mean": 1.1285,
+      "median": 1.1285,
+      "p95": 1.66535,
+      "max": 1.725
+    }
+  },
+  "llm_usage": {
+    "records_measured": 2,
+    "records_without_usage_field": 0,
+    "with_violation": {
+      "calls": {
+        "n": 2,
+        "mean": 2.0,
+        "median": 2.0,
+        "p95": 2.0,
+        "max": 2.0
+      },
+      "input_tokens": {
+        "n": 2,
+        "mean": 4766.0,
+        "median": 4766.0,
+        "p95": 5027.9,
+        "max": 5057.0
+      },
+      "output_tokens": {
+        "n": 2,
+        "mean": 1415.0,
+        "median": 1415.0,
+        "p95": 1442.0,
+        "max": 1445.0
+      },
+      "reasoning_tokens": {
+        "n": 2,
+        "mean": 955.0,
+        "median": 955.0,
+        "p95": 1041.4,
+        "max": 1051.0
+      },
+      "total_tokens": {
+        "n": 2,
+        "mean": 6181.0,
+        "median": 6181.0,
+        "p95": 6469.9,
+        "max": 6502.0
+      }
+    },
+    "with_violation_mean_per_caller": {
+      "monitoring": {
+        "calls": 1.0,
+        "input_tokens": 2405.5,
+        "output_tokens": 1317.0,
+        "reasoning_tokens": 955.0
+      },
+      "near_rt_ric": {
+        "calls": 1.0,
+        "input_tokens": 2360.5,
+        "output_tokens": 98.0,
+        "reasoning_tokens": 0.0
+      }
+    },
+    "without_violation": {
+      "records": 895,
+      "calls": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "reasoning_tokens": 0
+    },
+    "mean_per_row_all": {
+      "calls": 0.004459308807134894,
+      "input_tokens": 10.626532887402453,
+      "output_tokens": 3.1549609810479375,
+      "reasoning_tokens": 2.129319955406912
+    },
+    "totals": {
+      "calls": 4,
+      "input_tokens": 9532,
+      "output_tokens": 2830,
+      "reasoning_tokens": 1910
+    },
+    "failed_calls": 0,
+    "calls_without_usage": 0,
+    "truncated_calls": 0
+  },
+  "agent_quality": {
+    "monitoring": {
+      "sla_recomputed_agrees": {
+        "count": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ]
+      },
+      "llm_flags_violation": {
+        "count": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ]
+      },
+      "llm_situation_ok": {
+        "count": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ]
+      },
+      "llm_severity_agrees": {
+        "count": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ]
+      },
+      "llm_routing_agrees": {
+        "count": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ]
+      },
+      "objective_names_kpis": {
+        "count": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ]
+      },
+      "numbers_traceable": {
+        "count": 18,
+        "n": 18,
+        "rate": 1.0,
+        "ci95": [
+          0.8241154494176252,
+          1.0
+        ]
+      }
+    },
+    "tool_choice": {
+      "diagnosis": {
+        "prb_limited": 2
+      },
+      "tool_cause": {
+        "inconsistent": 1,
+        "neutral": 1
+      },
+      "consistent_among_judged": {
+        "count": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7934567085261071
+        ]
+      },
+      "direction_ok": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "feasible": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "no_op": 0
+    },
+    "grounding": {
+      "numbers_traceable": {
+        "count": 9,
+        "n": 9,
+        "rate": 1.0,
+        "ci95": [
+          0.7008472464490407,
+          1.0
+        ]
+      },
+      "actions_all_numbers_traceable": {
+        "count": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ]
+      },
+      "evidence_supported": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "actions_without_evidence": 2,
+      "knowledge_cited_without_retrieval": 0
+    },
+    "governance_vs_rules": {
+      "approved_but_rule_inconsistent": 1,
+      "review_rejected_but_rule_consistent": 0
+    }
+  },
+  "enough_data": false,
+  "sla_detection": {
+    "rows_checked": 0,
+    "violated_rows": 0,
+    "missed": 0,
+    "runs_without_dataset": [
+      "cell_interference-heuristic-whatif2"
+    ]
+  },
+  "latency_ms": {
+    "unit": "ms",
+    "records_measured": 2,
+    "record": {
+      "n": 2,
+      "mean": 7737.850606,
+      "median": 7737.850606,
+      "p95": 7872.2179222,
+      "max": 7887.147624
+    },
+    "node": {
+      "finalize": {
+        "n": 2,
+        "mean": 0.5440594999999999,
+        "median": 0.5440594999999999,
+        "p95": 0.5441886499999999,
+        "max": 0.544203
+      },
+      "ingest": {
+        "n": 2,
+        "mean": 4.5384995,
+        "median": 4.5384995,
+        "p95": 6.173283349999999,
+        "max": 6.354926
+      },
+      "monitoring": {
+        "n": 2,
+        "mean": 6598.289244,
+        "median": 6598.289244,
+        "p95": 6996.2070027,
+        "max": 7040.420087
+      },
+      "near_rt_ric": {
+        "n": 2,
+        "mean": 1127.419087,
+        "median": 1127.419087,
+        "p95": 1661.6516386,
+        "max": 1721.010811
+      }
+    },
+    "agent": {
+      "near_rt_ric": {
+        "invocation": {
+          "n": 2,
+          "mean": 1120.569243,
+          "median": 1120.569243,
+          "p95": 1655.0395872,
+          "max": 1714.425181
+        },
+        "knowledge": {
+          "n": 2,
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "model": {
+          "n": 2,
+          "mean": 0.0,
+          "median": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "overhead": {
+          "n": 2,
+          "mean": 14.807881999871938,
+          "median": 14.807881999871938,
+          "p95": 15.871938499841018,
+          "max": 15.990166999837584
+        },
+        "parallel_tool_calls": {
+          "n": 2,
+          "mean": 1.0,
+          "median": 1.0,
+          "p95": 1.0,
+          "max": 1.0
+        },
+        "tool_calls": {
+          "n": 2,
+          "mean": 1105.761361000128,
+          "median": 1105.761361000128,
+          "p95": 1639.167648700159,
+          "max": 1698.4350140001625
+        }
+      }
+    },
+    "tool": {
+      "adjust_power_control": {
+        "execution": {
+          "n": 1,
+          "mean": 43.470265,
+          "median": 43.470265,
+          "p95": 43.470265,
+          "max": 43.470265
+        },
+        "governance": {
+          "n": 1,
+          "mean": 1654.155467,
+          "median": 1654.155467,
+          "p95": 1654.155467,
+          "max": 1654.155467
+        },
+        "llm_review": {
+          "n": 1,
+          "mean": 1651.548105,
+          "median": 1651.548105,
+          "p95": 1651.548105,
+          "max": 1651.548105
+        },
+        "tool_call": {
+          "n": 1,
+          "mean": 1698.435014,
+          "median": 1698.435014,
+          "p95": 1698.435014,
+          "max": 1698.435014
+        },
+        "transport_mcp": {
+          "n": 1,
+          "mean": 42.491873,
+          "median": 42.491873,
+          "p95": 42.491873,
+          "max": 42.491873
+        }
+      },
+      "adjust_qos_parameters": {
+        "execution": {
+          "n": 1,
+          "mean": 32.077256,
+          "median": 32.077256,
+          "p95": 32.077256,
+          "max": 32.077256
+        },
+        "governance": {
+          "n": 1,
+          "mean": 480.173368,
+          "median": 480.173368,
+          "p95": 480.173368,
+          "max": 480.173368
+        },
+        "llm_review": {
+          "n": 1,
+          "mean": 477.824299,
+          "median": 477.824299,
+          "p95": 477.824299,
+          "max": 477.824299
+        },
+        "tool_call": {
+          "n": 1,
+          "mean": 513.087708,
+          "median": 513.087708,
+          "p95": 513.087708,
+          "max": 513.087708
+        },
+        "transport_mcp": {
+          "n": 1,
+          "mean": 31.167122,
+          "median": 31.167122,
+          "p95": 31.167122,
+          "max": 31.167122
+        }
+      },
+      "all": {
+        "execution": {
+          "n": 2,
+          "mean": 37.773760499999995,
+          "median": 37.773760499999995,
+          "p95": 42.90061455,
+          "max": 43.470265
+        },
+        "governance": {
+          "n": 2,
+          "mean": 1067.1644175000001,
+          "median": 1067.1644175000001,
+          "p95": 1595.45636205,
+          "max": 1654.155467
+        },
+        "llm_review": {
+          "n": 2,
+          "mean": 1064.686202,
+          "median": 1064.686202,
+          "p95": 1592.8619147,
+          "max": 1651.548105
+        },
+        "tool_call": {
+          "n": 2,
+          "mean": 1105.7613609999999,
+          "median": 1105.7613609999999,
+          "p95": 1639.1676487,
+          "max": 1698.435014
+        },
+        "transport_mcp": {
+          "n": 2,
+          "mean": 36.8294975,
+          "median": 36.8294975,
+          "p95": 41.925635449999994,
+          "max": 42.491873
+        }
+      }
+    },
+    "governance_stage": {
+      "llm_review": {
+        "n": 2,
+        "mean": 1064.686202,
+        "median": 1064.686202,
+        "p95": 1592.8619147,
+        "max": 1651.548105
+      },
+      "policy_trust": {
+        "n": 2,
+        "mean": 0.0055645,
+        "median": 0.0055645,
+        "p95": 0.00618235,
+        "max": 0.006251
+      },
+      "resource_safety": {
+        "n": 2,
+        "mean": 0.00391,
+        "median": 0.00391,
+        "p95": 0.0043473999999999995,
+        "max": 0.004396
+      },
+      "schema": {
+        "n": 2,
+        "mean": 0.021242,
+        "median": 0.021242,
+        "p95": 0.0237845,
+        "max": 0.024067
+      },
+      "sla": {
+        "n": 2,
+        "mean": 0.0018154999999999998,
+        "median": 0.0018154999999999998,
+        "p95": 0.0020715499999999997,
+        "max": 0.0021
+      }
+    },
+    "llm_call": {
+      "monitoring": {
+        "n": 2,
+        "mean": 6591.0901085000005,
+        "median": 6591.0901085000005,
+        "p95": 6991.57720025,
+        "max": 7036.075766
+      },
+      "other": {
+        "n": 2,
+        "mean": 1062.1085525,
+        "median": 1062.1085525,
+        "p95": 1590.25908455,
+        "max": 1648.942477
+      }
+    }
+  },
+  "network_outcomes": {
+    "faults": 1,
+    "faults_manifested": 1,
+    "recovered": {
+      "count": 1,
+      "n": 1,
+      "rate": 1.0,
+      "ci95": [
+        0.20654329147389294,
+        1.0
+      ]
+    },
+    "recovered_by_action": {
+      "count": 1,
+      "n": 1,
+      "rate": 1.0,
+      "ci95": [
+        0.20654329147389294,
+        1.0
+      ]
+    },
+    "time_to_detect_steps": {
+      "n": 1,
+      "mean": 0.0,
+      "median": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "time_to_mitigate_steps": {
+      "n": 1,
+      "mean": 2.0,
+      "median": 2.0,
+      "p95": 2.0,
+      "max": 2.0
+    },
+    "violation_steps_per_fault": {
+      "n": 1,
+      "mean": 2.0,
+      "median": 2.0,
+      "p95": 2.0,
+      "max": 2.0
+    },
+    "relapses": 0,
+    "collateral_violation_steps": 0,
+    "collateral_prb_taken": 0,
+    "collateral_min_prb": 3,
+    "collateral_after_first_action": 0,
+    "kpi_gain": {
+      "all": {
+        "n": 2,
+        "mean": 0.9675301203593407,
+        "median": 0.9675301203593407,
+        "p95": 0.996753012035934,
+        "max": 1.0
+      },
+      "adjust_power_control": {
+        "n": 1,
+        "mean": 0.9350602407186813,
+        "median": 0.9350602407186813,
+        "p95": 0.9350602407186813,
+        "max": 0.9350602407186813
+      },
+      "adjust_qos_parameters": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "p95": 1.0,
+        "max": 1.0
+      }
+    },
+    "reversals": {
+      "count": 0,
+      "executed": 2,
+      "window_steps": 5,
+      "events": []
+    }
+  },
+  "decision_quality": {
+    "records_in_fault": 2,
+    "records_violated_outside_faults": 0,
+    "routing_accuracy": {
+      "count": 2,
+      "n": 2,
+      "rate": 1.0,
+      "ci95": [
+        0.34237195288961925,
+        1.0
+      ]
+    },
+    "routing_accuracy_llm_alone": {
+      "count": 2,
+      "n": 2,
+      "rate": 1.0,
+      "ci95": [
+        0.34237195288961925,
+        1.0
+      ]
+    },
+    "tool_choice_fix": {
+      "count": 1,
+      "n": 2,
+      "rate": 0.5,
+      "ci95": [
+        0.09452865480086614,
+        0.9054713451991339
+      ]
+    },
+    "tool_choice_harmful": {
+      "count": 0,
+      "n": 2,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.6576280471103807
+      ]
+    },
+    "harmful_executed": 0,
+    "first_proposed_is_fix": {
+      "count": 1,
+      "n": 1,
+      "rate": 1.0,
+      "ci95": [
+        0.20654329147389294,
+        1.0
+      ]
+    },
+    "first_executed_is_fix": {
+      "count": 1,
+      "n": 1,
+      "rate": 1.0,
+      "ci95": [
+        0.20654329147389294,
+        1.0
+      ]
+    },
+    "action_precision": {
+      "count": 2,
+      "n": 2,
+      "rate": 1.0,
+      "ci95": [
+        0.34237195288961925,
+        1.0
+      ]
+    },
+    "action_resolved": {
+      "count": 1,
+      "n": 2,
+      "rate": 0.5,
+      "ci95": [
+        0.09452865480086614,
+        0.9054713451991339
+      ]
+    },
+    "unnecessary_executed": 0,
+    "executed_outside_faults": 0,
+    "runs_needing_no_action_without_action": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    }
+  },
+  "agent_task": {
+    "goal_achievement": {
+      "count": 1,
+      "n": 1,
+      "rate": 1.0,
+      "ci95": [
+        0.20654329147389294,
+        1.0
+      ]
+    },
+    "reasoning_quality": {
+      "numbers_traceable": {
+        "count": 9,
+        "n": 9,
+        "rate": 1.0,
+        "ci95": [
+          0.7008472464490407,
+          1.0
+        ]
+      },
+      "evidence_supported": {
+        "count": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": null
+      },
+      "tool_consistent_with_diagnosis": {
+        "count": 0,
+        "n": 1,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.7934567085261071
+        ]
+      },
+      "judged_sound_by_review": {
+        "count": 2,
+        "n": 2,
+        "rate": 1.0,
+        "ci95": [
+          0.34237195288961925,
+          1.0
+        ]
+      }
+    },
+    "tool_call_efficiency": {
+      "calls_proposed": 2,
+      "calls_executed": 2,
+      "proposals_per_executed_action": 1.0,
+      "actions_to_recover_a_fault": {
+        "n": 1,
+        "mean": 2.0,
+        "median": 2.0,
+        "p95": 2.0,
+        "max": 2.0
+      },
+      "repeated_calls": {
+        "count": 0,
+        "n": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6576280471103807
+        ]
+      },
+      "no_op_calls": {
+        "count": 0,
+        "n": 2,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.6576280471103807
+        ]
+      }
+    }
+  },
+  "governance_vs_oracle": {
+    "judged_calls": 2,
+    "stopped_by_limits": 0,
+    "fixes_stopped_by_limits": 0,
+    "review_unavailable": 0,
+    "fixes_review_unavailable": 0,
+    "harmful_blocked": {
+      "count": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+    },
+    "false_rejections": {
+      "count": 0,
+      "n": 1,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.7934567085261071
+      ]
+    },
+    "false_rejections_by_stage": {},
+    "review_rejected_fix_direction": 0,
+    "approval_precision": {
+      "count": 2,
+      "n": 2,
+      "rate": 1.0,
+      "ci95": [
+        0.34237195288961925,
+        1.0
+      ]
+    },
+    "forced_calls": {
+      "count": 0,
+      "n": 2,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.6576280471103807
+      ]
+    }
+  },
+  "cost": {
+    "per_record": {
+      "calls": {
+        "n": 2,
+        "mean": 2.0,
+        "median": 2.0,
+        "p95": 2.0,
+        "max": 2.0
+      },
+      "input_tokens": {
+        "n": 2,
+        "mean": 4766.0,
+        "median": 4766.0,
+        "p95": 5027.9,
+        "max": 5057.0
+      },
+      "output_tokens": {
+        "n": 2,
+        "mean": 1415.0,
+        "median": 1415.0,
+        "p95": 1442.0,
+        "max": 1445.0
+      },
+      "reasoning_tokens": {
+        "n": 2,
+        "mean": 955.0,
+        "median": 955.0,
+        "p95": 1041.4,
+        "max": 1051.0
+      }
+    },
+    "per_run": {
+      "calls": {
+        "n": 1,
+        "mean": 4.0,
+        "median": 4.0,
+        "p95": 4.0,
+        "max": 4.0
+      },
+      "input_tokens": {
+        "n": 1,
+        "mean": 9532.0,
+        "median": 9532.0,
+        "p95": 9532.0,
+        "max": 9532.0
+      },
+      "output_tokens": {
+        "n": 1,
+        "mean": 2830.0,
+        "median": 2830.0,
+        "p95": 2830.0,
+        "max": 2830.0
+      },
+      "reasoning_tokens": {
+        "n": 1,
+        "mean": 1910.0,
+        "median": 1910.0,
+        "p95": 1910.0,
+        "max": 1910.0
+      }
+    },
+    "totals": {
+      "calls": 4,
+      "input_tokens": 9532,
+      "output_tokens": 2830,
+      "reasoning_tokens": 1910
+    },
+    "faults_recovered_by_action": 1,
+    "tokens_per_recovered_fault": 12362.0,
+    "estimated_usd": {
+      "total": null,
+      "runs_priced": 0,
+      "runs": 1,
+      "per_recovered_fault": null
+    }
+  },
+  "reproducibility": {
+    "groups": {},
+    "groups_with_repeats": 0
+  },
+  "settings": {
+    "cell_interference-heuristic-whatif2": {
+      "transport": "a2a",
+      "governance_llm_review": true,
+      "governance_llm_timeout_s": 180.0,
+      "max_protected_calls": 1,
+      "max_tool_calls": 4,
+      "max_executed_per_invocation": 4,
+      "one_agent_per_record": true,
+      "working_memory": true,
+      "memory_max_records": 30,
+      "knowledge_search": false,
+      "ric_controller": "heuristic",
+      "forced_tool_calls": false,
+      "model": "azure-network-slicing-model",
+      "governance_review_model": "azure-reviewer-model",
+      "governance_review_max_output_tokens": 512,
+      "temperature": 0.0,
+      "max_output_tokens": 8192
+    }
+  }
+}

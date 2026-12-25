@@ -1,0 +1,2 @@
+Copied from whatif_budget1/embb_demand_surge-heuristic-whatif1 (run id embb_demand_surge-heuristic-whatif1).
+Settings: forced_tool_calls=True, max_executed_per_invocation=4

@@ -1,0 +1,2 @@
+Copied from whatif_budget2/cell_interference-heuristic-whatif2 (run id cell_interference-heuristic-whatif2).
+Settings: forced_tool_calls=False, max_executed_per_invocation=4

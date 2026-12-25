@@ -1,0 +1,2 @@
+Copied from scenario_runs/urllc_link_degradation-heuristic (run id urllc_link_degradation-heuristic).
+Settings: forced_tool_calls=False, max_executed_per_invocation=1

@@ -1,0 +1,13 @@
+scenario,controller,run_id,source,complete,seed,forced,exec_budget,viol,post_fault,executed,worse,harmful,harmful_executed,recovered_by_action,faults,ttm,kpi_gain,routing,tokens,input_tokens,latency_s
+baseline_bs2,heuristic,baseline_bs2-heuristic,scenario_runs/baseline_bs2-heuristic,True,,False,1,0,,0,0,0,0,0,0,,,,0,0,
+baseline_bs2,llm,baseline_bs2-1,scenario_runs/baseline_bs2-1,True,,False,1,0,,0,0,0,0,0,0,,,,0,0,
+cell_interference,heuristic,cell_interference-heuristic-whatif2,whatif_budget2/cell_interference-heuristic-whatif2,True,,False,4,2,0,2,0,0,0,1,1,2.0,0.9675301203593407,1.0,12362,9532,7.7
+cell_interference,llm,cell_interference-llm-whatif2,whatif_budget2/cell_interference-llm-whatif2,True,,False,4,2,0,1,0,0,0,1,1,2.0,0.9350602407186813,0.5,36462,28949,20.4
+cell_interference_multislice,heuristic,cell_interference_multislice-heuristic2,scenario_runs/cell_interference_multislice-heuristic2,True,,False,1,272,2,62,19,0,0,0,2,91.0,0.00211961649455509,0.8791208791208791,2808496,2324828,13.9
+cell_interference_multislice,llm,cell_interference_multislice-llm,scenario_runs/cell_interference_multislice-llm,True,,False,1,98,0,26,7,0,0,1,2,45.5,0.18802715551667207,0.19791666666666666,1318575,999337,14.9
+embb_demand_surge,heuristic,embb_demand_surge-heuristic-whatif1,whatif_budget1/embb_demand_surge-heuristic-whatif1,True,,True,4,7,0,6,0,0,0,1,1,2.0,0.8361871053020984,0.2857142857142857,49192,37476,8.9
+embb_demand_surge,llm,embb_demand_surge-llm-whatif1,whatif_budget1/embb_demand_surge-llm-whatif1,True,,True,4,5,0,3,0,0,0,1,1,2.0,0.8815600039598914,0.6,116696,90279,27.8
+embb_prb_starvation,heuristic,embb_prb_starvation-heuristic,scenario_runs/embb_prb_starvation-heuristic,True,,False,1,2,,2,1,0,0,1,1,2.0,0.5236798985603004,1.0,10863,8639,7.4
+embb_prb_starvation,llm,embb_prb_starvation-llm-whatif1,whatif_budget1/embb_prb_starvation-llm-whatif1,True,,True,4,2,,2,0,0,0,1,1,2.0,0.5404709642244758,1.0,30345,24773,17.1
+urllc_link_degradation,heuristic,urllc_link_degradation-heuristic,scenario_runs/urllc_link_degradation-heuristic,True,,False,1,1,0,1,0,0,0,1,1,1.0,1.0,1.0,5779,4261,9.5
+urllc_link_degradation,llm,urllc_link_degradation-llm-whatif2,whatif_budget2/urllc_link_degradation-llm-whatif2,True,,False,4,1,0,1,0,0,0,1,1,1.0,1.0,1.0,15176,13127,16.0

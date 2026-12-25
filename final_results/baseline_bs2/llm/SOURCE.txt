@@ -1,0 +1,2 @@
+Copied from scenario_runs/baseline_bs2-1 (run id baseline_bs2-1).
+Settings: forced_tool_calls=False, max_executed_per_invocation=1

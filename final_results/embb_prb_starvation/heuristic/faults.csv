@@ -1,0 +1,2 @@
+run_id,cell_id,slice_id,cause,from_step,until_step,first_violation,detected,mitigated,time_to_detect,time_to_mitigate,violation_steps,relapses,manifested,recovered,recovered_by_action,self_recovers,actions_executed,run_end
+embb_prb_starvation-heuristic,bs2,eMBB,prb_starvation,0,,1,1,3,0,2,2,0,True,True,True,False,2,299
